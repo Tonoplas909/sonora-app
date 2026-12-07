@@ -19,9 +19,34 @@ The workflow tests, publishes, packs with [Velopack](https://velopack.io) and cr
 
 The release notes are the commit subjects since the previous tag, so write them for a reader.
 
+## Beta releases
+
+Two update channels exist, chosen in *Settings › Updates*:
+
+| Channel | Gets |
+|---|---|
+| **Stable** (default) | Ordinary releases only. |
+| **Beta** | Versions still being tested, **and** every stable release (a tester moves on to the next stable version by itself). |
+
+A tag with a pre-release part is a beta; anything else is stable:
+
+```powershell
+git tag v1.5.0-beta.1   # a beta: packed on Velopack's "beta" channel, published as a GitHub pre-release
+git tag v1.5.0          # the stable release that follows
+```
+
+What differs for a beta, handled by the workflow:
+
+- Files are named `SonoraApp-beta-win-Setup.exe`, `SonoraApp-<version>-beta-full.nupkg`, and the updater reads `releases.beta.json` (stable keeps `releases.win.json`).
+- The GitHub release is a **pre-release**, so "latest release" and the stable channel never see it. Do not edit it into a normal release.
+- Delta updates are built against the previous release of the same channel.
+- The release notes of a stable release list everything since the previous *stable* tag, betas included; a beta lists what is new since the last tag.
+
+Someone who goes from Beta back to Stable while running a beta is offered the latest stable release, even though its number is lower.
+
 ## How updates work
 
-An installed Sonora asks GitHub for the latest release when it opens (at most once an hour, and it can be switched off in *Settings › Updates*) and has a button for a manual check. When there is a newer version it says so; installing is always the user's click. Velopack then downloads the package (a small delta when possible), Sonora closes, the files are replaced and the new version starts.
+An installed Sonora asks GitHub for the latest release of its channel when it opens (at most once an hour, and it can be switched off in *Settings › Updates*) and has a button for a manual check. When there is a newer version it says so; installing is always the user's click. Velopack then downloads the package (a small delta when possible), Sonora closes, the files are replaced and the new version starts.
 
 A copy that was not installed by the installer (a build from source, `dotnet run`) never updates itself and sends no request on opening: its settings page links to the releases page instead.
 

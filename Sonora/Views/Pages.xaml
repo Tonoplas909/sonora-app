@@ -925,6 +925,15 @@
                             <Button Style="{DynamicResource PillOutline}" Content="{loc:T pages.releases_page}" Margin="12,0,0,0" Command="{Binding Main.Updates.OpenReleasesCommand}"
                                     Visibility="{Binding Main.Updates.IsNotInstalled, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
+                        <TextBlock Text="{loc:T update.channel}" FontWeight="SemiBold" Margin="0,16,0,6" />
+                        <WrapPanel>
+                            <RadioButton Style="{DynamicResource Chip}" GroupName="UpdateChannel" Content="{loc:T update.channel_stable}" Margin="0,0,8,4"
+                                         IsChecked="{Binding Main.UpdateChannel, Converter={StaticResource Eq}, ConverterParameter=stable}" />
+                            <RadioButton Style="{DynamicResource Chip}" GroupName="UpdateChannel" Content="{loc:T update.channel_beta}" Margin="0,0,8,4"
+                                         IsChecked="{Binding Main.UpdateChannel, Converter={StaticResource Eq}, ConverterParameter=beta}" />
+                        </WrapPanel>
+                        <TextBlock Foreground="{DynamicResource Brush.TextSecondary}" FontSize="{DynamicResource Size.Text.Small}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Text="{loc:T update.channel_hint}" />
                         <CheckBox Style="{DynamicResource Toggle}" Content="{loc:T pages.check_for_updates_when_sonora_opens}" IsChecked="{Binding Main.FeatureUpdateCheck}" Margin="0,16,0,0" />
                         <TextBlock Foreground="{DynamicResource Brush.TextSecondary}" FontSize="{DynamicResource Size.Text.Small}" TextWrapping="Wrap" Margin="0,4,0,0"
                                    Text="{loc:T pages.the_check_contacts_github_github_com}" />

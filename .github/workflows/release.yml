@@ -4,7 +4,9 @@ name: Release
 #   SonoraApp-win-Setup.exe     the installer (also installs .NET 10 and WebView2 when missing)
 #   SonoraApp-win-Portable.zip  no installation: unzip and run
 #   *.nupkg, releases.win.json  what the in-app updater reads (do not remove them)
-# See docs/RELEASING.md.
+# A tag with a pre-release part, such as v1.1.0-beta.1, is a beta: packed on Velopack's "beta" channel (files named
+# SonoraApp-beta-..., releases.beta.json) and published as a GitHub pre-release, which only the beta channel in
+# the app sees. See docs/RELEASING.md.
 on:
   push:
     tags: ['v*']
@@ -34,6 +36,10 @@ jobs:
           $version = '${{ github.ref_name }}'.TrimStart('v')
           if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Tag '${{ github.ref_name }}' is not a version like v1.2.3" }
           "VERSION=$version" >> $env:GITHUB_ENV
+          # A pre-release version (v1.1.0-beta.1) is a beta; everything else is stable, on Velopack's default channel.
+          $channel = if ($version -match '-') { 'beta' } else { '' }
+          "CHANNEL=$channel" >> $env:GITHUB_ENV
+          Write-Host "Version $version, channel '$channel' (empty is stable)."
 
       - name: Test
         run: dotnet test Sonora.Tests -c Release --nologo
@@ -47,15 +53,20 @@ jobs:
       - name: Install the Velopack tool
         run: dotnet tool install -g vpk --version $env:VPK_VERSION
 
-      # Fetches the previous release so Velopack can build small delta updates. The first release has none.
+      # Fetches the previous release of the same channel so Velopack can build small delta updates. The first one has none.
       - name: Download the previous release
         continue-on-error: true
-        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $channel = if ($env:CHANNEL) { @('--channel', $env:CHANNEL, '--pre') } else { @() }
+          vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} @channel
 
       - name: Release notes
         shell: pwsh
         run: |
-          $previous = git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>$null
+          # A stable release lists everything since the previous stable one, betas included; a beta only what is new since the last tag.
+          $previous = if ($env:CHANNEL) { git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>$null }
+                      else { git describe --tags --abbrev=0 --exclude '*-*' "${{ github.ref_name }}^" 2>$null }
           $range = if ($previous) { "$previous..${{ github.ref_name }}" } else { '${{ github.ref_name }}' }
           $lines = git log $range --no-merges --pretty='- %s'
           "## Changes`n`n" + ($lines -join "`n") | Set-Content notes.md -Encoding utf8
@@ -88,13 +99,18 @@ jobs:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-        run: >
-          vpk pack --packId SonoraApp --packTitle Sonora --packAuthors "Sonora contributors"
-          --packVersion $env:VERSION --packDir publish --mainExe Sonora.exe --icon Sonora/Assets/Sonora.ico
-          --framework net10.0-x64-desktop,webview2 --runtime win-x64 --shortcuts StartMenuRoot
-          --releaseNotes notes.md ${{ steps.signing.outputs.args }}
+        shell: pwsh
+        run: |
+          $channel = if ($env:CHANNEL) { @('--channel', $env:CHANNEL) } else { @() }
+          vpk pack --packId SonoraApp --packTitle Sonora --packAuthors "Sonora contributors" `
+            --packVersion $env:VERSION --packDir publish --mainExe Sonora.exe --icon Sonora/Assets/Sonora.ico `
+            --framework net10.0-x64-desktop,webview2 --runtime win-x64 --shortcuts StartMenuRoot `
+            --releaseNotes notes.md @channel ${{ steps.signing.outputs.args }}
 
+      # A beta goes up as a GitHub pre-release, so "latest release" and the stable channel never see it.
       - name: Upload to GitHub
-        run: >
-          vpk upload github --repoUrl https://github.com/${{ github.repository }} --publish
-          --releaseName "Sonora v$env:VERSION" --tag ${{ github.ref_name }} --token ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $channel = if ($env:CHANNEL) { @('--channel', $env:CHANNEL, '--pre') } else { @() }
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --publish `
+            --releaseName "Sonora v$env:VERSION" --tag ${{ github.ref_name }} --token ${{ secrets.GITHUB_TOKEN }} @channel

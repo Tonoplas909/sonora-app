@@ -29,6 +29,9 @@ public sealed class FeatureSettings
     /// <summary>Look for a new version of Sonora each time it opens (on by default; the settings page also has a manual button).</summary>
     public bool UpdateCheck { get; set; } = true;
 
+    /// <summary>Which releases to offer: <see cref="UpdateChannels.Stable"/> or <see cref="UpdateChannels.Beta"/> (versions still being tested).</summary>
+    public string UpdateChannel { get; set; } = UpdateChannels.Stable;
+
     /// <summary>When the last check ran, so opening the app again soon after does not ask again (see <see cref="UpdateSchedule"/>).</summary>
     public DateTime? LastUpdateCheckUtc { get; set; }
 
@@ -60,6 +63,7 @@ public sealed class FeatureSettings
         if (!LibrarySorts.Contains(LibrarySort)) LibrarySort = "recent";
         if (string.IsNullOrEmpty(LibrarySource)) LibrarySource = LibrarySources.All;
         if (!TopRanges.Contains(TopRange)) TopRange = "short_term";
+        UpdateChannel = UpdateChannels.Normalize(UpdateChannel);
         RecentSearches = (RecentSearches ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Take(MaxRecentSearches).ToList();
         Pinned = (Pinned ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
         Shortcuts ??= new Shortcuts();

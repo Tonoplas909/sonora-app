@@ -1323,6 +1323,21 @@ public sealed class MainViewModel : ObservableObject
         set { if (State.Features.UpdateCheck != value) ApplyFeature(() => State.Features.UpdateCheck = value); }
     }
 
+    /// <summary>Which releases to offer: "stable" or "beta" (versions still being tested).</summary>
+    public string UpdateChannel
+    {
+        get => Sonora.Appearance.Features.UpdateChannels.Normalize(State.Features.UpdateChannel);
+        set
+        {
+            var channel = Sonora.Appearance.Features.UpdateChannels.Normalize(value);
+            if (UpdateChannel == channel) return;
+            State.Features.UpdateChannel = channel;
+            OnPropertyChanged();
+            ScheduleSave();
+            Updates.ChannelChanged();
+        }
+    }
+
     public bool FeatureDiscovery
     {
         get => State.Features.Discovery;
