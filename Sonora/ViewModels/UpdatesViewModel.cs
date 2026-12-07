@@ -20,17 +20,21 @@ public sealed class UpdatesViewModel : ObservableObject
 {
     public const string RepositoryUrl = "https://github.com/Tonoplas909/sonora-app";
     const string ReleasesUrl = RepositoryUrl + "/releases/latest";
+    const string AllReleasesUrl = RepositoryUrl + "/releases"; // the beta channel's versions are pre-releases, which "latest" skips
 
     readonly MainViewModel _main;
+
+    // Only asked what this copy is (installed or not, which version); the checks build their own managers, see FindUpdateAsync.
     readonly UpdateManager _manager = new(new GithubSource(RepositoryUrl, accessToken: null, prerelease: false));
     UpdateInfo? _pending;
+    UpdateManager? _pendingManager;
 
     public UpdatesViewModel(MainViewModel main)
     {
         _main = main;
         CheckCommand = new RelayCommand(() => _ = CheckAsync(manual: true), () => !IsBusy);
         InstallCommand = new RelayCommand(() => _ = InstallAsync(), () => HasUpdate && !IsBusy);
-        OpenReleasesCommand = new RelayCommand(() => Process.Start(new ProcessStartInfo(ReleasesUrl) { UseShellExecute = true }));
+        OpenReleasesCommand = new RelayCommand(() => Process.Start(new ProcessStartInfo(IsBeta ? AllReleasesUrl : ReleasesUrl) { UseShellExecute = true }));
         DismissPromptCommand = new RelayCommand(() => { _promptDismissed = true; OnPropertyChanged(nameof(ShowPrompt)); });
     }
 
@@ -50,6 +54,51 @@ public sealed class UpdatesViewModel : ObservableObject
         ?? "?";
 
     public string VersionLine => $"Sonora {CurrentVersion}";
+
+    // ---------------- channel ----------------
+
+    /// <summary>The channel the user chose: <see cref="UpdateChannels.Stable"/> or <see cref="UpdateChannels.Beta"/>.</summary>
+    public string Channel => UpdateChannels.Normalize(_main.State.Features.UpdateChannel);
+    public bool IsBeta => Channel == UpdateChannels.Beta;
+
+    /// <summary>Called after the user picked another channel: what was found for the old one no longer applies, so look again.</summary>
+    public void ChannelChanged()
+    {
+        _pending = null;
+        _pendingManager = null;
+        _promptDismissed = false;
+        _installStarted = false;
+        HasUpdate = false;
+        OnPropertyChanged(nameof(Channel));
+        OnPropertyChanged(nameof(IsBeta));
+        if (!IsInstalled) SetStatus("update.not_installed");
+        else if (!IsBusy) _ = CheckAsync(manual: true);
+    }
+
+    /// <summary>
+    /// The newest version the chosen channel offers, with the manager that found it (the one that must then download it).
+    /// Stable looks at the ordinary releases only. Beta also looks at them, because a stable release newer than the
+    /// beta being tested is where a tester goes next, and takes whichever is newer.
+    /// </summary>
+    async Task<(UpdateInfo? Info, UpdateManager? Manager)> FindUpdateAsync()
+    {
+        // A beta that went back to stable is offered the latest stable release, even though its number is lower.
+        var onPreRelease = _manager.CurrentVersion?.IsPrerelease == true;
+        var stable = new UpdateManager(new GithubSource(RepositoryUrl, accessToken: null, prerelease: false),
+            new UpdateOptions { ExplicitChannel = UpdateChannels.StablePackageChannel, AllowVersionDowngrade = onPreRelease && !IsBeta });
+        var stableInfo = await stable.CheckForUpdatesAsync();
+        if (!IsBeta) return (stableInfo, stable);
+
+        UpdateInfo? betaInfo = null;
+        var beta = new UpdateManager(new GithubSource(RepositoryUrl, accessToken: null, prerelease: true),
+            new UpdateOptions { ExplicitChannel = UpdateChannels.BetaPackageChannel });
+        try { betaInfo = await beta.CheckForUpdatesAsync(); }
+        catch { /* no beta has been published yet, or it cannot be read: the stable release alone decides */ }
+
+        if (betaInfo != null && (stableInfo == null || betaInfo.TargetFullRelease.Version.CompareTo(stableInfo.TargetFullRelease.Version) > 0))
+            return (betaInfo, beta);
+        return (stableInfo, stable);
+    }
 
     // The status is kept as a key and its arguments, so it is written again when the language changes.
     string? _statusKey;
@@ -159,19 +208,21 @@ public sealed class UpdatesViewModel : ObservableObject
             }
 
             if (manual) SetStatus("update.checking");
-            var info = await _manager.CheckForUpdatesAsync();
+            var (info, manager) = await FindUpdateAsync();
             _main.State.Features.LastUpdateCheckUtc = DateTime.UtcNow;
             _main.ScheduleSave();
 
             if (info == null)
             {
                 _pending = null;
+                _pendingManager = null;
                 HasUpdate = false;
                 SetStatus("update.up_to_date", CurrentVersion);
                 return;
             }
 
             _pending = info;
+            _pendingManager = manager;
             UpdateVersion = info.TargetFullRelease.Version.ToString();
             HasUpdate = true;
             SetStatus("update.available", UpdateVersion);
@@ -191,7 +242,7 @@ public sealed class UpdatesViewModel : ObservableObject
 
     async Task InstallAsync()
     {
-        if (_pending == null || IsBusy) return;
+        if (_pending == null || _pendingManager == null || IsBusy) return;
         IsBusy = true;
         _installStarted = true; // the card now reports the install instead of the offer
         try
@@ -199,11 +250,11 @@ public sealed class UpdatesViewModel : ObservableObject
             IsDownloading = true;
             Progress = 0;
             SetStatus("update.downloading", UpdateVersion);
-            await _manager.DownloadUpdatesAsync(_pending, p => Application.Current.Dispatcher.Invoke(() => Progress = p));
+            await _pendingManager.DownloadUpdatesAsync(_pending, p => Application.Current.Dispatcher.Invoke(() => Progress = p));
 
             SetStatus("update.installing");
             // The updater replaces the files once this process has ended, then starts the new version.
-            _manager.WaitExitThenApplyUpdates(_pending.TargetFullRelease, silent: false, restart: true);
+            _pendingManager.WaitExitThenApplyUpdates(_pending.TargetFullRelease, silent: false, restart: true);
             Application.Current.Shutdown();
         }
         catch (Exception ex)

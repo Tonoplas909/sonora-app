@@ -97,7 +97,7 @@ Windows peut afficher un avertissement SmartScreen pour un nouvel éditeur non s
 
 ### Mises à jour
 
-Sonora cherche une nouvelle version à son ouverture (au plus une fois par heure) et vous prévient s'il y en a une. L'installation est toujours votre clic, dans *Paramètres › Mises à jour*, où se trouvent aussi un bouton **Rechercher des mises à jour** et l'interrupteur de la vérification automatique. Elle ne contacte que GitHub. Une copie compilée depuis les sources ne se met pas à jour toute seule : sa page de paramètres renvoie vers les releases.
+Sonora cherche une nouvelle version à son ouverture (au plus une fois par heure) et vous prévient s'il y en a une. L'installation est toujours votre clic, dans *Paramètres › Mises à jour*, où se trouvent aussi un bouton **Rechercher des mises à jour** et l'interrupteur de la vérification automatique. Elle ne contacte que GitHub. Il y a deux **canaux de mises à jour** : *Stable* (par défaut) et *Bêta*, qui propose aussi les versions en cours de test (elles peuvent contenir des bugs ; vous recevez toujours toutes les versions stables et pouvez revenir à Stable à tout moment). Une copie compilée depuis les sources ne se met pas à jour toute seule : sa page de paramètres renvoie vers les releases.
 
 ### Compiler depuis les sources
 

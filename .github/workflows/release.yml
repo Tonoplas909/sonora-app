@@ -1,13 +1,49 @@
 name: Release
 
-# Push a tag such as v1.0.0 to build Sonora and publish a GitHub release with:
+# Builds Sonora and publishes a GitHub release with:
 #   SonoraApp-win-Setup.exe     the installer (also installs .NET 10 and WebView2 when missing)
 #   SonoraApp-win-Portable.zip  no installation: unzip and run
 #   *.nupkg, releases.win.json  what the in-app updater reads (do not remove them)
+#
+# It runs in three ways, none of which needs a tag made by hand:
+#   - every push to main that changes the app publishes a BETA (1.4.1-beta.7), automatically
+#   - "Run workflow" (Actions tab) publishes a STABLE release: pick patch, minor or major, or type a version
+#   - pushing a tag such as v1.0.0 or v1.1.0-beta.1 still works
+# A version with a pre-release part is a beta: packed on Velopack's "beta" channel (files named SonoraApp-beta-...,
+# releases.beta.json) and published as a GitHub pre-release, which only the beta channel in the app sees.
 # See docs/RELEASING.md.
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    # Documentation, repository settings and tooling do not change the app: no beta for them.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/**'
+      - 'tools/**'
+      - 'LICENSE'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version step from the latest stable release (ignored when a version is typed below)'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      channel:
+        description: 'Channel: a stable release for everyone, or a beta for testers only'
+        type: choice
+        options: [stable, beta]
+        default: stable
+      version:
+        description: 'Optional exact version, e.g. 1.5.0 or 1.5.0-beta.1 (replaces the step and the channel)'
+        type: string
+        required: false
+
+# One release at a time: two betas started together would work out the same version number.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -28,12 +64,56 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Version from the tag
+      # The version comes from the tag when one was pushed; otherwise it is worked out from the latest stable tag.
+      # Inputs go through env, never straight into the script.
+      - name: Version
         shell: pwsh
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          REF: ${{ github.ref }}
+          IN_BUMP: ${{ inputs.bump }}
+          IN_CHANNEL: ${{ inputs.channel }}
+          IN_VERSION: ${{ inputs.version }}
         run: |
-          $version = '${{ github.ref_name }}'.TrimStart('v')
-          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Tag '${{ github.ref_name }}' is not a version like v1.2.3" }
+          $semver = '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$'
+          if ($env:REF_TYPE -eq 'tag') {
+            $version = $env:REF_NAME.TrimStart('v')
+            if ($version -notmatch $semver) { throw "Tag '$($env:REF_NAME)' is not a version like v1.2.3" }
+          } else {
+            # Anything not made from tags is built from main only: a stable release or a beta must never carry unreviewed code.
+            if ($env:REF -ne 'refs/heads/main') { throw "Releases are built from main; this run is on $($env:REF)." }
+            if ($env:IN_VERSION) {
+              $version = $env:IN_VERSION.Trim().TrimStart('v')
+              if ($version -notmatch $semver) { throw "'$($env:IN_VERSION)' is not a version like 1.2.3 or 1.2.3-beta.1" }
+            } else {
+              $last = git describe --tags --abbrev=0 --exclude '*-*' HEAD 2>$null
+              if (-not $last) { $last = 'v0.0.0' }
+              if ($last -notmatch '^v?(\d+)\.(\d+)\.(\d+)$') { throw "The latest stable tag '$last' is not a version like v1.2.3" }
+              $major = [int]$Matches[1]; $minor = [int]$Matches[2]; $patch = [int]$Matches[3]
+              $bump = if ($env:EVENT -eq 'push') { 'patch' } else { $env:IN_BUMP }
+              switch ($bump) {
+                'major' { $major++; $minor = 0; $patch = 0 }
+                'minor' { $minor++; $patch = 0 }
+                default { $patch++ }
+              }
+              $version = "$major.$minor.$patch"
+              $beta = ($env:EVENT -eq 'push') -or ($env:IN_CHANNEL -eq 'beta')
+              if ($beta) {
+                # Pushes to main and manual betas count up: 1.4.1-beta.1, 1.4.1-beta.2, ...
+                $n = @(git tag --list "v$version-beta.*").Count + 1
+                $version = "$version-beta.$n"
+              }
+            }
+            if (git tag --list "v$version") { throw "v$version already exists." }
+          }
+          # A pre-release version is a beta; everything else is stable, on Velopack's default channel.
+          $channel = if ($version -match '-') { 'beta' } else { '' }
           "VERSION=$version" >> $env:GITHUB_ENV
+          "TAG=v$version" >> $env:GITHUB_ENV
+          "CHANNEL=$channel" >> $env:GITHUB_ENV
+          Write-Host "Releasing v$version, channel '$channel' (empty is stable)."
 
       - name: Test
         run: dotnet test Sonora.Tests -c Release --nologo
@@ -47,16 +127,25 @@ jobs:
       - name: Install the Velopack tool
         run: dotnet tool install -g vpk --version $env:VPK_VERSION
 
-      # Fetches the previous release so Velopack can build small delta updates. The first release has none.
+      # Fetches the previous release of the same channel so Velopack can build small delta updates. The first one has none.
       - name: Download the previous release
         continue-on-error: true
-        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $channel = if ($env:CHANNEL) { @('--channel', $env:CHANNEL, '--pre') } else { @() }
+          vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} @channel
 
       - name: Release notes
         shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
         run: |
-          $previous = git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>$null
-          $range = if ($previous) { "$previous..${{ github.ref_name }}" } else { '${{ github.ref_name }}' }
+          # A tag already points at the commit being released, so the previous one is found from its parent.
+          $from = if ($env:REF_TYPE -eq 'tag') { 'HEAD^' } else { 'HEAD' }
+          # A stable release lists everything since the previous stable one, betas included; a beta only what is new since the last tag.
+          $previous = if ($env:CHANNEL) { git describe --tags --abbrev=0 $from 2>$null }
+                      else { git describe --tags --abbrev=0 --exclude '*-*' $from 2>$null }
+          $range = if ($previous) { "$previous..HEAD" } else { 'HEAD' }
           $lines = git log $range --no-merges --pretty='- %s'
           "## Changes`n`n" + ($lines -join "`n") | Set-Content notes.md -Encoding utf8
 
@@ -88,13 +177,19 @@ jobs:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-        run: >
-          vpk pack --packId SonoraApp --packTitle Sonora --packAuthors "Sonora contributors"
-          --packVersion $env:VERSION --packDir publish --mainExe Sonora.exe --icon Sonora/Assets/Sonora.ico
-          --framework net10.0-x64-desktop,webview2 --runtime win-x64 --shortcuts StartMenuRoot
-          --releaseNotes notes.md ${{ steps.signing.outputs.args }}
+        shell: pwsh
+        run: |
+          $channel = if ($env:CHANNEL) { @('--channel', $env:CHANNEL) } else { @() }
+          vpk pack --packId SonoraApp --packTitle Sonora --packAuthors "Sonora contributors" `
+            --packVersion $env:VERSION --packDir publish --mainExe Sonora.exe --icon Sonora/Assets/Sonora.ico `
+            --framework net10.0-x64-desktop,webview2 --runtime win-x64 --shortcuts StartMenuRoot `
+            --releaseNotes notes.md @channel ${{ steps.signing.outputs.args }}
 
+      # A beta goes up as a GitHub pre-release, so "latest release" and the stable channel never see it.
       - name: Upload to GitHub
-        run: >
-          vpk upload github --repoUrl https://github.com/${{ github.repository }} --publish
-          --releaseName "Sonora v$env:VERSION" --tag ${{ github.ref_name }} --token ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $channel = if ($env:CHANNEL) { @('--channel', $env:CHANNEL, '--pre') } else { @() }
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --publish `
+            --releaseName "Sonora v$env:VERSION" --tag $env:TAG --targetCommitish ${{ github.sha }} `
+            --token ${{ secrets.GITHUB_TOKEN }} @channel

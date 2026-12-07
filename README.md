@@ -97,7 +97,7 @@ Windows may show a SmartScreen warning for a new, unsigned publisher: choose *Mo
 
 ### Updates
 
-Sonora looks for a new version when it opens (at most once an hour) and tells you when there is one. Installing is always your click, in *Settings › Updates*, where you also find a **Check for updates** button and the switch to turn the automatic check off. The check only contacts GitHub. A copy built from source does not update itself: its settings page points to the releases instead.
+Sonora looks for a new version when it opens (at most once an hour) and tells you when there is one. Installing is always your click, in *Settings › Updates*, where you also find a **Check for updates** button and the switch to turn the automatic check off. The check only contacts GitHub. There are two **update channels**: *Stable* (the default) and *Beta*, which also offers the versions still being tested (they may have bugs; you still get every stable release, and can go back to Stable at any time). A copy built from source does not update itself: its settings page points to the releases instead.
 
 ### Build from source
 
