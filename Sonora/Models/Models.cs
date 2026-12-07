@@ -30,6 +30,12 @@ public sealed class Track : ObservableObject
     [JsonIgnore] public string? LocalRef { get; set; }
     /// <summary>A <see cref="LocalRef"/> entry whose file is not (yet) found here: listed, greyed, skipped when playing, until it is located.</summary>
     [JsonIgnore] public bool IsMissing { get; set; }
+
+    /// <summary>
+    /// A local file of the user's Spotify library that another device is playing right now: Sonora shows what it is,
+    /// but it is not a file of this machine, so it is kept out of the "last played" and recent-albums memory.
+    /// </summary>
+    [JsonIgnore] public bool IsRemoteLocal { get; set; }
     [JsonIgnore] public string? SpotifyId => Uri?[(Uri.LastIndexOf(':') + 1)..];
 
     Album? _albumRef;

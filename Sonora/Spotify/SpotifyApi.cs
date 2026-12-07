@@ -383,6 +383,28 @@ public sealed class SpotifyCatalog
 
     Track? MapPlaylistTrack(JsonElement t) => IsLocalEntry(t) ? MapLocalEntry(t) : MapTrack(t);
 
+    readonly Dictionary<string, Track> _nowPlayingLocal = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The track a player reports as playing right now. Unlike <see cref="MapTrack"/> this also accepts a local file played
+    /// from the user's Spotify account on another device (issue #22): Sonora cannot play it, but it can show what it is.
+    /// The same file always gives the same object, so a poll that finds it again does not look like a track change.
+    /// </summary>
+    public Track? MapNowPlaying(JsonElement item)
+    {
+        if (item.ValueKind != JsonValueKind.Object) return null;
+        if (!IsLocalEntry(item)) return MapTrack(item);
+        var uri = Str(item, "uri");
+        if (uri == null) return null;
+        if (_nowPlayingLocal.TryGetValue(uri, out var known)) return known;
+        var track = MapLocalEntry(item);
+        if (track == null) return null;
+        track.IsMissing = false; // listed as "not found here" in a playlist, but a track on air is simply what plays
+        track.Path = uri;
+        track.IsRemoteLocal = true;
+        return _nowPlayingLocal[uri] = track;
+    }
+
     static bool IsLocalEntry(JsonElement t) =>
         (t.TryGetProperty("is_local", out var l) && l.ValueKind == JsonValueKind.True) || Str(t, "uri")?.StartsWith("spotify:local:", StringComparison.Ordinal) == true;
 

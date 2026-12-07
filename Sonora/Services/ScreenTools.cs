@@ -36,7 +36,8 @@ public static class ScreenTools
 {
     const int SW_SHOWNORMAL = 1, SW_SHOWMINIMIZED = 2, SW_SHOWMAXIMIZED = 3, SW_RESTORE = 9;
     const int WPF_RESTORETOMAXIMIZED = 2;
-    const uint SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+    const uint SWP_NOSIZE = 0x0001, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+    const int MONITOR_DEFAULTTOPRIMARY = 1;
     const int MONITOR_DEFAULTTONEAREST = 2;
 
     [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
@@ -61,6 +62,8 @@ public static class ScreenTools
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int cmd);
     [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT point);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT point, int flags);
 
     static Display ToMonitor(MONITORINFO info) =>
         new(info.Monitor.Left, info.Monitor.Top, info.Monitor.Right, info.Monitor.Bottom, (info.Flags & 1) != 0);
@@ -192,6 +195,38 @@ public static class ScreenTools
             NormalPosition = new RECT { Left = saved.Left, Top = saved.Top, Right = saved.Right, Bottom = saved.Bottom },
         };
         return SetWindowPlacement(hwnd, ref wp);
+    }
+
+    // ---------------- corner notifications ----------------
+
+    /// <summary>
+    /// Puts a window in the top-right or bottom-right corner of the primary screen's work area (the part the taskbar
+    /// leaves free), all in physical pixels. WPF's own units cannot do this on a screen scaled above 100%: the
+    /// window's size and the work area are measured with different scales, so it ends up offset from the corner.
+    /// The window must already be shown.
+    /// </summary>
+    public static void PlaceInCorner(System.Windows.Window window, bool bottom)
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var monitor = hwnd == IntPtr.Zero ? IntPtr.Zero : MonitorFromPoint(new POINT(), MONITOR_DEFAULTTOPRIMARY);
+        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+        if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info))
+        {
+            var area = System.Windows.SystemParameters.WorkArea; // no handle or monitor to ask: the best WPF can do
+            window.UpdateLayout();
+            window.Left = area.Right - window.ActualWidth;
+            window.Top = bottom ? area.Bottom - window.ActualHeight : area.Top;
+            return;
+        }
+
+        // First onto that screen, so the window takes its scale and its pixel size is the real one; then to the corner.
+        var work = info.Work;
+        SetWindowPos(hwnd, IntPtr.Zero, work.Left, work.Top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        window.UpdateLayout();
+        if (!GetWindowRect(hwnd, out var rect)) return;
+        var width = rect.Right - rect.Left;
+        var height = rect.Bottom - rect.Top;
+        SetWindowPos(hwnd, IntPtr.Zero, work.Right - width, bottom ? work.Bottom - height : work.Top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
     // ---------------- full-screen windows ----------------
