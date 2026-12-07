@@ -64,13 +64,7 @@ public partial class NoticeToastWindow : Window
     /// <summary>Closes it on the spot (the application is going down and nothing would be left to finish the animation).</summary>
     public static void CloseIfOpen() => _instance?.Close();
 
-    void PlaceTopRight()
-    {
-        UpdateLayout();
-        var area = SystemParameters.WorkArea;
-        Left = area.Right - ActualWidth;
-        Top = area.Top;
-    }
+    void PlaceTopRight() => Sonora.Services.ScreenTools.PlaceInCorner(this, bottom: false);
 
     void Glide(double toX, double toOpacity, int ms, IEasingFunction ease, Action? done = null)
     {

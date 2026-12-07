@@ -734,7 +734,7 @@ public sealed class MainViewModel : ObservableObject
         if (Player.Current is not { } t) return null;
         return new ResumePoint
         {
-            Path = t.IsSpotify ? "" : t.Path,
+            Path = t.IsSpotify || t.IsRemoteLocal ? "" : t.Path,
             Uri = t.Uri ?? "",
             Title = t.Title,
             Artist = t.Artist,
@@ -752,7 +752,7 @@ public sealed class MainViewModel : ObservableObject
         // "Stop at the end of this track": the next track starting is the signal to pause.
         if (Sleep.ShouldStopOnTrackChange()) StopForSleep();
         if (IsEpisode(t)) _ = ResumeEpisodeAsync(t);
-        if (t.IsSpotify) { ScheduleSave(); return; }
+        if (t.IsSpotify || t.IsRemoteLocal) { ScheduleSave(); return; }
         State.LastTrack = t.Path;
         var key = t.AlbumKey;
         State.RecentAlbums.Remove(key);

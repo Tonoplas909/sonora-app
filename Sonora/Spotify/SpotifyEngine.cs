@@ -148,7 +148,7 @@ public sealed class SpotifyEngine(SpotifyApi api, SpotifyAuth auth, SpotifyCatal
 
         Track? track = null;
         if (st.TryGetProperty("track_window", out var tw) && tw.TryGetProperty("current_track", out var cur))
-            track = catalog.MapTrack(cur);
+            track = catalog.MapNowPlaying(cur);
         var repeat = (int)Num(st, "repeat_mode") switch { 1 => RepeatMode.All, 2 => RepeatMode.One, _ => RepeatMode.Off };
         StateChanged?.Invoke(new SpotifyState(
             track,
@@ -176,7 +176,7 @@ public sealed class SpotifyEngine(SpotifyApi api, SpotifyAuth auth, SpotifyCatal
             if (id != null && id == DeviceId) return; // the SDK reports this one itself
             TargetDeviceId = id;
             TargetDeviceName = Str(device, "name") ?? Loc.T("spotify.other_device");
-            var track = st.TryGetProperty("item", out var item) ? catalog.MapTrack(item) : null;
+            var track = st.TryGetProperty("item", out var item) ? catalog.MapNowPlaying(item) : null;
             var repeat = Str(st, "repeat_state") switch { "context" => RepeatMode.All, "track" => RepeatMode.One, _ => RepeatMode.Off };
             StateChanged?.Invoke(new SpotifyState(
                 track,

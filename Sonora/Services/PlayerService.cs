@@ -632,9 +632,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
     {
         if (_spotifyMode && !_mixed)
         {
-            var idx = _context.IndexOf(row.Track);
-            if (idx >= 0) PlayContext(_context, idx, ContextName, true, _spotifyContextUri);
-            else PlayContext([row.Track], 0, ContextName);
+            _ = Run(JumpSpotifyAsync(row));
             return;
         }
         int n = row.Number;
@@ -652,6 +650,33 @@ public sealed class PlayerService : ObservableObject, IDisposable
             _pos += skip;
             _ = LoadAsync(_context[_order[_pos]], true);
         }
+    }
+
+    /// <summary>More skips than this are too slow and too many requests for Spotify: the rest of the queue is played as a list instead.</summary>
+    const int MaxQueueSkips = 5;
+
+    /// <summary>
+    /// Plays a row of Spotify's queue and keeps what comes after it (issue #23). The list Sonora knows is often only
+    /// the track that is playing (when Spotify was started elsewhere), so looking the row up in it and falling back
+    /// to playing that one track alone threw the whole queue away. Spotify's queue is the truth, and skipping forward
+    /// to the row leaves exactly the rest of it.
+    /// </summary>
+    async Task JumpSpotifyAsync(TrackRow row)
+    {
+        var n = Upcoming.IndexOf(row) + 1; // where the row is in the list now, which may have changed since it was built
+        if (n <= 0) n = row.Number;
+        if (n <= MaxQueueSkips)
+        {
+            for (var i = 0; i < n; i++)
+            {
+                await SpotifyStepAsync(next: true);
+                if (i < n - 1) await Task.Delay(250); // the device takes a moment between two skips
+            }
+            return;
+        }
+        var rest = Upcoming.Skip(n - 1).Select(r => r.Track).Take(100).ToList();
+        if (rest.Count == 0) rest = [row.Track];
+        PlayContext(rest, 0, ContextName);
     }
 
     // ---------------- Spotify mirroring ----------------

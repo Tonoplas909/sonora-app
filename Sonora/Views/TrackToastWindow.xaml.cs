@@ -98,13 +98,7 @@ public partial class TrackToastWindow : Window
         else _instance?.Close();
     }
 
-    void PlaceBottomRight()
-    {
-        UpdateLayout();
-        var area = SystemParameters.WorkArea;
-        Left = area.Right - ActualWidth;
-        Top = area.Bottom - ActualHeight;
-    }
+    void PlaceBottomRight() => Sonora.Services.ScreenTools.PlaceInCorner(this, bottom: true);
 
     void Toast_Click(object sender, MouseButtonEventArgs e)
     {
