@@ -699,6 +699,21 @@ public sealed class PlayerService : ObservableObject, IDisposable
             }
             return;
         }
+
+        // Too far to skip: start the row from the playlist / album it belongs to, so it is still played from there (issue #34)
+        // and Spotify carries on with that source instead of a copy of the queue.
+        if (_spotifyContextUri is { } contextUri && row.Track.Uri is { } uri)
+        {
+            try
+            {
+                await _spotify!.PlayAsync(contextUri, [uri], 0);
+                return;
+            }
+            catch (SpotifyException)
+            {
+                // The row is not part of that source (it was added to the queue by hand): play the rest as a list.
+            }
+        }
         var rest = Upcoming.Skip(n - 1).Select(r => r.Track).Take(100).ToList();
         if (rest.Count == 0) rest = [row.Track];
         PlayContext(rest, 0, ContextName);
