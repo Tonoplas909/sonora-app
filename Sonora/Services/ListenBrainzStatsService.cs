@@ -6,7 +6,8 @@ using Sonora.Appearance.Features;
 namespace Sonora.Services;
 
 /// <summary>What the statistics page shows for one period.</summary>
-public sealed record ListenBrainzStats(long TotalListens, List<LbRanked> Tracks, List<LbRanked> Artists, List<LbActivity> Activity);
+public sealed record ListenBrainzStats(long TotalListens, List<LbRanked> Tracks, List<LbRanked> Artists, List<LbActivity> Activity,
+    List<LbRanked> Albums, List<LbRanked> Genres, List<LbYear> Years);
 
 /// <summary>
 /// Reads a user's own statistics from ListenBrainz. The token is what proves who the user is, so the
@@ -51,14 +52,28 @@ public sealed class ListenBrainzStatsService(HttpClient? http = null)
         var tracks = GetAsync($"stats/user/{name}/recordings{query}&count=25", token, ct);
         var artists = GetAsync($"stats/user/{name}/artists{query}&count=25", token, ct);
         var activity = GetAsync($"stats/user/{name}/listening-activity{query}", token, ct);
-        await Task.WhenAll(count, tracks, artists, activity);
+        // Albums, genres and years are extras: if ListenBrainz fails on one of them, the rest of the page is still worth showing.
+        var albums = Optional(GetAsync($"stats/user/{name}/releases{query}&count=25", token, ct), ct);
+        var genres = Optional(GetAsync($"stats/user/{name}/genre-activity{query}", token, ct), ct);
+        var years = Optional(GetAsync($"stats/user/{name}/era-activity{query}", token, ct), ct);
+        await Task.WhenAll(count, tracks, artists, activity, albums, genres, years);
 
         // 204 (no body): ListenBrainz has not computed this period yet; the parsers read that as empty.
         return new ListenBrainzStats(
             ListenBrainzApi.ParseListenCount(count.Result?.Text),
             ListenBrainzApi.ParseRecordings(tracks.Result?.Text),
             ListenBrainzApi.ParseArtists(artists.Result?.Text),
-            ListenBrainzApi.ParseActivity(activity.Result?.Text));
+            ListenBrainzApi.ParseActivity(activity.Result?.Text),
+            ListenBrainzApi.ParseReleases(albums.Result?.Text),
+            ListenBrainzApi.ParseGenres(genres.Result?.Text),
+            ListenBrainzApi.ParseYears(years.Result?.Text));
+    }
+
+    /// <summary>A request whose failure is "nothing to show" rather than an error; a cancelled one still cancels.</summary>
+    static async Task<(string Text, HttpStatusCode Status)?> Optional(Task<(string Text, HttpStatusCode Status)?> request, CancellationToken ct)
+    {
+        try { return await request; }
+        catch (Exception) when (!ct.IsCancellationRequested) { return null; }
     }
 
     /// <summary>One GET. Null for a 204; throws for any other failure so the caller can say it could not reach ListenBrainz.</summary>

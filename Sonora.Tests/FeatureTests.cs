@@ -15,12 +15,13 @@ public class FeatureTests
         Assert.True(f.Lyrics && f.Podcasts && f.Tops && f.History && f.NewReleases && f.TrackToast && f.KeepRecentSearches);
         Assert.Equal(1.0, f.LyricsScale);
         Assert.Equal("short_term", f.TopRange);
+        Assert.Equal("bars", f.StatsChart);
     }
 
     [Fact]
     public void Settings_RepairClampsAndFixesUnknownValues()
     {
-        var f = new FeatureSettings { LyricsScale = 9, MiniPlayerOpacity = 0.01, ToastSeconds = 99, LyricsAlign = "zigzag", LibrarySort = "?", TopRange = "century" };
+        var f = new FeatureSettings { LyricsScale = 9, MiniPlayerOpacity = 0.01, ToastSeconds = 99, LyricsAlign = "zigzag", LibrarySort = "?", TopRange = "century", StatsChart = "radar" };
         f.RecentSearches = null!;
         f.Pinned = null!;
         f.Repair();
@@ -30,6 +31,7 @@ public class FeatureTests
         Assert.Equal("left", f.LyricsAlign);
         Assert.Equal("recent", f.LibrarySort);
         Assert.Equal("short_term", f.TopRange);
+        Assert.Equal("bars", f.StatsChart);
         Assert.Empty(f.RecentSearches);
         Assert.Empty(f.Pinned);
     }
