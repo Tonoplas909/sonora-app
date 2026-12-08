@@ -260,6 +260,8 @@
     "player.playing_on": "Afspilles på",
     "queue.now_playing": "Afspilles nu",
     "queue.next_up": "Næste",
+    "queue.history": "Historik",
+    "queue.history_empty": "Intet er afspillet endnu. Det du lytter til, vises her, det seneste først.",
     "templates.pinned": "Fastgjort",
     "m3u.imported_playlist": "Importeret playliste",
     "shortcut.playPause": "Afspil / pause",

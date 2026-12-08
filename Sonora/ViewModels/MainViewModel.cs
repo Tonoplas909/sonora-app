@@ -392,6 +392,10 @@ public sealed class MainViewModel : ObservableObject
     public LayoutViewModel Layout { get; }
 
     public bool IsQueueVisible => Layout.IsVisible(Sonora.Appearance.Layout.PanelIds.Queue);
+
+    string _queueView = "next";
+    /// <summary>What the queue panel lists: "next" (what plays next) or "history" (what played before).</summary>
+    public string QueueView { get => _queueView; set => Set(ref _queueView, value); }
     public bool IsLyricsVisible => Layout.IsVisible(Sonora.Appearance.Layout.PanelIds.Lyrics);
 
     bool _isScanning;
@@ -611,6 +615,8 @@ public sealed class MainViewModel : ObservableObject
             RestoreLastTrack(); // nothing local to play, but a Spotify track may be waiting to be resumed
         }
 
+        SeedHistory();
+
         // The cached Spotify library draws at once; ConnectSpotifyAsync replaces it as soon as Spotify answers.
         if (Spotify.Auth.IsSignedIn && !SnapshotMode && await Task.Run(SpotifyCacheStore.Load) is { } cache)
             Spotify.ApplyCache(cache);
@@ -619,6 +625,28 @@ public sealed class MainViewModel : ObservableObject
         if (Spotify.Auth.IsSignedIn && !SnapshotMode) _ = ConnectSpotifyAsync();
         if (!SnapshotMode) _ = Updates.CheckAtStartupAsync(); // opening Sonora looks for a new version, unless that is switched off
         await RescanAsync();
+    }
+
+    /// <summary>
+    /// The queue panel's history survives a restart: it starts from the last listens of the local log. A local file is
+    /// found again in the library (one that is gone is left out), a Spotify track is rebuilt from what the log kept of it.
+    /// </summary>
+    void SeedHistory()
+    {
+        const int Seeded = 50;
+        var tracks = new List<Track>();
+        foreach (var e in Enumerable.Reverse(_listening.Entries))
+        {
+            if (e.Key.Length == 0) continue;
+            var track = PlaylistFile.IsSpotifyItemUri(e.Key)
+                ? new Track { Uri = e.Key, Path = e.Key, Title = e.Title, Artist = e.Artist, Album = e.Album }
+                : Library.Get(e.Key);
+            if (track == null) continue;
+            tracks.Add(track);
+            if (tracks.Count == Seeded) break;
+        }
+        tracks.Reverse();
+        Player.SeedHistory(tracks);
     }
 
     public async Task RescanAsync()

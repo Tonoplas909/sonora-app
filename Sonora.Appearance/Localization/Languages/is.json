@@ -260,6 +260,8 @@
     "player.playing_on": "Spilað á",
     "queue.now_playing": "Í spilun núna",
     "queue.next_up": "Næst",
+    "queue.history": "Ferill",
+    "queue.history_empty": "Ekkert hefur verið spilað enn. Það sem þú hlustar á birtist hér, nýjast fyrst.",
     "templates.pinned": "Fest",
     "m3u.imported_playlist": "Innfluttur lagalisti",
     "shortcut.playPause": "Spila / bið",

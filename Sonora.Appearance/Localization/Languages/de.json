@@ -260,6 +260,8 @@
     "player.playing_on": "Wiedergabe auf",
     "queue.now_playing": "Läuft gerade",
     "queue.next_up": "Als Nächstes",
+    "queue.history": "Verlauf",
+    "queue.history_empty": "Noch nichts abgespielt. Was du hörst, erscheint hier, das Neueste zuerst.",
     "templates.pinned": "Angeheftet",
     "m3u.imported_playlist": "Importierte Playlist",
     "shortcut.playPause": "Wiedergabe / Pause",

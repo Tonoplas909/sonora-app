@@ -3,6 +3,35 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:p="clr-namespace:Sonora.Views.Panels"
              xmlns:v="clr-namespace:Sonora.Views">
+    <p:PanelView.Resources>
+        <!-- The two lists share the room under the chips; the one that is not chosen is hidden. -->
+        <Style x:Key="WhenNext" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding QueueView}" Value="next">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="HistoryList" TargetType="ListBox" BasedOn="{StaticResource TrackList}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding QueueView}" Value="history">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding QueueView}" Value="next">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="NextList" TargetType="ListBox" BasedOn="{StaticResource TrackList}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding QueueView}" Value="history">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </p:PanelView.Resources>
+
     <DockPanel Margin="8,0,4,4" TextElement.Foreground="{DynamicResource Brush.TextPrimary}">
         <TextBlock DockPanel.Dock="Top" Text="{loc:T queue.now_playing}" FontWeight="SemiBold" Margin="4,4,0,8" />
         <Grid DockPanel.Dock="Top" Height="{DynamicResource Size.Row}" Visibility="{Binding Player.HasTrack, Converter={StaticResource BoolToVis}}"
@@ -23,9 +52,36 @@
                 <TextBlock Text="{Binding Player.Current.Artist}" Foreground="{DynamicResource Brush.TextSecondary}" FontSize="{DynamicResource Size.Text.Small}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
         </Grid>
-        <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Margin="4,16,0,8" TextTrimming="CharacterEllipsis">
-            <Run Text="{loc:T queue.next_up}" /><Run Text=" • " Foreground="{DynamicResource Brush.TextSecondary}" /><Run Text="{Binding Player.ContextName, Mode=OneWay}" Foreground="{DynamicResource Brush.TextSecondary}" />
-        </TextBlock>
-        <ListBox Style="{StaticResource TrackList}" ItemTemplate="{DynamicResource QueueRowTemplate}" ItemsSource="{Binding Player.Upcoming}" />
+
+        <!-- Next up: what comes after this track. History: what was listened to before it, the latest first. -->
+        <WrapPanel DockPanel.Dock="Top" Margin="4,14,0,6">
+            <RadioButton Style="{DynamicResource Chip}" GroupName="QueueView" Content="{loc:T queue.next_up}" Margin="0,0,8,4"
+                         IsChecked="{Binding QueueView, Converter={StaticResource Eq}, ConverterParameter=next}" />
+            <RadioButton Style="{DynamicResource Chip}" GroupName="QueueView" Content="{loc:T queue.history}" Margin="0,0,8,4"
+                         IsChecked="{Binding QueueView, Converter={StaticResource Eq}, ConverterParameter=history}" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource WhenNext}" Text="{Binding Player.ContextName}" Foreground="{DynamicResource Brush.TextSecondary}"
+                   Margin="4,0,0,8" TextTrimming="CharacterEllipsis" />
+        <Grid>
+            <ListBox Style="{StaticResource NextList}" ItemTemplate="{DynamicResource QueueRowTemplate}" ItemsSource="{Binding Player.Upcoming}" />
+            <ListBox Style="{StaticResource HistoryList}" ItemTemplate="{DynamicResource QueueRowTemplate}" ItemsSource="{Binding Player.History}" />
+            <TextBlock Text="{loc:T queue.history_empty}" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="4,4,8,0" VerticalAlignment="Top">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <!-- Only worth saying when the history is chosen and there is nothing to list. -->
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding QueueView}" Value="history" />
+                                    <Condition Binding="{Binding Player.History.Count}" Value="0" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
     </DockPanel>
 </p:PanelView>

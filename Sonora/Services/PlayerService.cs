@@ -67,6 +67,31 @@ public sealed class PlayerService : ObservableObject, IDisposable
     DateTime _posAtUtc;
 
     public ObservableCollection<TrackRow> Upcoming { get; } = [];
+
+    /// <summary>What was played before the current track, the latest first: the queue in reverse (issue #33).</summary>
+    public ObservableCollection<TrackRow> History { get; } = [];
+
+    const int MaxHistory = 100;
+
+    /// <summary>A track that was left before this many seconds was skipped, not listened to: it stays out of the history.</summary>
+    const double HistoryMinSeconds = 10;
+
+    static string KeyOf(Track t) => t.Uri ?? t.Path;
+
+    void AddToHistory(Track t)
+    {
+        if (History.Count > 0 && KeyOf(History[0].Track) == KeyOf(t)) return; // the same track again (repeat): once
+        History.Insert(0, new TrackRow(0, t));
+        while (History.Count > MaxHistory) History.RemoveAt(History.Count - 1);
+    }
+
+    /// <summary>Fills the history with earlier sessions' tracks (oldest first), unless something has been played already.</summary>
+    public void SeedHistory(IEnumerable<Track> oldestFirst)
+    {
+        if (History.Count > 0) return;
+        foreach (var t in oldestFirst) AddToHistory(t);
+    }
+
     public event Action<Track>? TrackStarted;
 
     /// <summary>The outgoing track and how far it got, raised just before the next one takes over.</summary>
@@ -706,7 +731,9 @@ public sealed class PlayerService : ObservableObject, IDisposable
     /// <summary>Tells the listening log how far the track leaving the player got.</summary>
     void FinishCurrent()
     {
-        if (_current is { } t && _position > 0) TrackFinished?.Invoke(t, _position);
+        if (_current is not { } t || _position <= 0) return;
+        TrackFinished?.Invoke(t, _position);
+        if (_position >= HistoryMinSeconds) AddToHistory(t);
     }
 
     void ShowPending(Track t)

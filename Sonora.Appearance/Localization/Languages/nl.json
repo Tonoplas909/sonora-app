@@ -260,6 +260,8 @@
     "player.playing_on": "Wordt afgespeeld op",
     "queue.now_playing": "Nu aan het afspelen",
     "queue.next_up": "Hierna",
+    "queue.history": "Geschiedenis",
+    "queue.history_empty": "Nog niets afgespeeld. Wat je beluistert verschijnt hier, het nieuwste eerst.",
     "templates.pinned": "Vastgemaakt",
     "m3u.imported_playlist": "Geïmporteerde afspeellijst",
     "shortcut.playPause": "Afspelen / pauze",

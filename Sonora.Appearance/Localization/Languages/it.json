@@ -260,6 +260,8 @@
     "player.playing_on": "In riproduzione su",
     "queue.now_playing": "In riproduzione",
     "queue.next_up": "Prossimi",
+    "queue.history": "Cronologia",
+    "queue.history_empty": "Ancora nulla in riproduzione. Quello che ascolti compare qui, dal più recente.",
     "templates.pinned": "Fissato",
     "m3u.imported_playlist": "Playlist importata",
     "shortcut.playPause": "Riproduci / pausa",

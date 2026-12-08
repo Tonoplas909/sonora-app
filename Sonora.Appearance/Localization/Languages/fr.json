@@ -260,6 +260,8 @@
     "player.playing_on": "Lecture sur",
     "queue.now_playing": "En cours de lecture",
     "queue.next_up": "Ensuite",
+    "queue.history": "Historique",
+    "queue.history_empty": "Rien n'a encore été lu. Ce que vous écoutez apparaît ici, le plus récent en premier.",
     "templates.pinned": "Épinglé",
     "m3u.imported_playlist": "Playlist importée",
     "shortcut.playPause": "Lecture / pause",

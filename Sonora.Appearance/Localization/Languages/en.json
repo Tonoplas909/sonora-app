@@ -260,6 +260,8 @@
     "player.playing_on": "Playing on",
     "queue.now_playing": "Now playing",
     "queue.next_up": "Next up",
+    "queue.history": "History",
+    "queue.history_empty": "Nothing played yet. What you listen to shows up here, latest first.",
     "templates.pinned": "Pinned",
     "m3u.imported_playlist": "Imported playlist",
     "shortcut.playPause": "Play / pause",

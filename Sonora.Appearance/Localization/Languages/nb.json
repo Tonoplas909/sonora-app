@@ -260,6 +260,8 @@
     "player.playing_on": "Spilles av på",
     "queue.now_playing": "Spilles nå",
     "queue.next_up": "Neste i køen",
+    "queue.history": "Historikk",
+    "queue.history_empty": "Ingenting er spilt av ennå. Det du hører på, vises her, nyeste først.",
     "templates.pinned": "Festet",
     "m3u.imported_playlist": "Importert spilleliste",
     "shortcut.playPause": "Spill av / pause",

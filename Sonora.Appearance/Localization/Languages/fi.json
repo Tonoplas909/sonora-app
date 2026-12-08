@@ -260,6 +260,8 @@
     "player.playing_on": "Toistetaan laitteella",
     "queue.now_playing": "Nyt soi",
     "queue.next_up": "Seuraavaksi",
+    "queue.history": "Historia",
+    "queue.history_empty": "Mitään ei ole vielä soitettu. Kuuntelemasi näkyy tässä, uusin ensin.",
     "templates.pinned": "Kiinnitetty",
     "m3u.imported_playlist": "Tuotu soittolista",
     "shortcut.playPause": "Toista / tauko",

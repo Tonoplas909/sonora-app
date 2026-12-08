@@ -260,6 +260,8 @@
     "player.playing_on": "Spelas på",
     "queue.now_playing": "Spelas nu",
     "queue.next_up": "Nästa i kön",
+    "queue.history": "Historik",
+    "queue.history_empty": "Inget har spelats ännu. Det du lyssnar på visas här, det senaste först.",
     "templates.pinned": "Fäst",
     "m3u.imported_playlist": "Importerad spellista",
     "shortcut.playPause": "Spela / paus",

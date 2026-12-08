@@ -18,7 +18,8 @@ public static class TrackInteractions
     {
         if (list?.DataContext is MainViewModel) // the queue panel
         {
-            Vm.Player.JumpTo(row);
+            if (ReferenceEquals(list.ItemsSource, Vm.Player.History)) Vm.PlayTracks([row.Track], 0, Loc.T("queue.history")); // back to a past listen
+            else Vm.Player.JumpTo(row);
             return;
         }
         if (row.Track.IsMissing)
