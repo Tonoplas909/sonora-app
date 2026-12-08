@@ -978,6 +978,16 @@
                     </StackPanel>
                 </Border>
 
+                <ContentControl Style="{DynamicResource SectionTitleBox}" Content="{loc:T pages.error_log}" />
+                <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="{DynamicResource Radius.Panel}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Foreground="{DynamicResource Brush.TextSecondary}" FontSize="{DynamicResource Size.Text.Small}" TextWrapping="Wrap"
+                                   Text="{loc:T pages.error_log_help}" />
+                        <Button Style="{DynamicResource PillOutline}" Content="{loc:T pages.open_error_log}" Command="{Binding Main.OpenErrorLogCommand}"
+                                HorizontalAlignment="Left" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+
                 <ContentControl Style="{DynamicResource SectionTitleBox}" Content="{loc:T pages.about}" />
                 <TextBlock Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap"
                            Text="{loc:T pages.sonora_a_native_music_player_net_10}" />

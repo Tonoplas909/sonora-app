@@ -22,6 +22,10 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
     DateTime _recommendationsFetchedUtc = DateTime.MinValue;
     int _turn;
     int _seedCursor;
+    readonly List<string> _notes = [];
+
+    /// <summary>What each source found, or why it found nothing, for the last batch: written to the error log when a mix comes up empty.</summary>
+    public string Diagnosis => string.Join(Environment.NewLine, _notes);
 
     /// <summary>Starts a new mix: what was offered before may be offered again.</summary>
     public void Reset()
@@ -39,8 +43,10 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
     /// </summary>
     public async Task<List<Track>> NextBatchAsync(string? listenBrainzUser, CancellationToken ct)
     {
+        _notes.Clear();
         var sources = new List<Func<Task<List<Track>>>>();
-        if (!string.IsNullOrWhiteSpace(listenBrainzUser)) sources.Add(() => FromRecommendationsAsync(listenBrainzUser, ct));
+        if (string.IsNullOrWhiteSpace(listenBrainzUser)) _notes.Add("No ListenBrainz account is set: only similar artists are used.");
+        else sources.Add(() => FromRecommendationsAsync(listenBrainzUser, ct));
         sources.Add(() => FromSimilarArtistsAsync(ct));
 
         var batch = new List<Track>();
@@ -48,7 +54,7 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
         for (int i = 0; i < sources.Count && batch.Count < BatchSize / 2; i++)
         {
             try { batch.AddRange(await sources[(first + i) % sources.Count]()); }
-            catch (SpotifyException) { /* a search Spotify refused: the other source, or the next batch, may do better */ }
+            catch (SpotifyException ex) { _notes.Add($"Spotify refused a search: {ex.Message}"); } // the other source, or the next batch, may do better
         }
         var picked = batch.Take(BatchSize).ToArray();
         Random.Shared.Shuffle(picked);
@@ -63,15 +69,21 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
         if (_recommended.Count == 0 && DateTime.UtcNow - _recommendationsFetchedUtc > TimeSpan.FromHours(1))
         {
             _recommendationsFetchedUtc = DateTime.UtcNow;
-            foreach (var recording in await discovery.RecommendedRecordingsAsync(user, 100, ct)) _recommended.Enqueue(recording);
+            var fetched = await discovery.RecommendedRecordingsAsync(user, 100, ct);
+            _notes.Add($"ListenBrainz recommendations: {fetched.Count}{Because()}");
+            foreach (var recording in fetched) _recommended.Enqueue(recording);
         }
+        else if (_recommended.Count == 0) _notes.Add("ListenBrainz recommendations: all used up, the next ones are asked for after an hour");
 
         var found = new List<Track>();
+        int tried = 0;
         while (found.Count < BatchSize && _recommended.TryDequeue(out var recording))
         {
             ct.ThrowIfCancellationRequested();
+            tried++;
             if (await FindOnSpotifyAsync(recording, ct) is { } track && Offer(track)) found.Add(track);
         }
+        if (tried > 0) _notes.Add($"Recommendations found on Spotify: {found.Count} of {tried} tried");
         return found;
     }
 
@@ -90,26 +102,36 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
     async Task<List<Track>> FromSimilarArtistsAsync(CancellationToken ct)
     {
         var seeds = spotify.TopArtists.Count > 0 ? spotify.TopArtists : spotify.Artists;
-        if (seeds.Count == 0) return [];
+        if (seeds.Count == 0) { _notes.Add("Similar artists: no top or followed artists are loaded from Spotify to start from"); return []; }
         var known = spotify.Artists.Concat(spotify.TopArtists).Select(a => a.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
 
         var found = new List<Track>();
         for (int attempt = 0; attempt < 3 && found.Count < BatchSize; attempt++)
         {
             var seed = seeds[_seedCursor++ % seeds.Count]; // each batch starts from another of the artists they play most
-            foreach (var similar in (await discovery.SimilarArtistsAsync(seed.Name, ct)).Where(s => !known.Contains(s.Name)).Take(6))
+            var similars = await discovery.SimilarArtistsAsync(seed.Name, ct);
+            var unknown = similars.Where(s => !known.Contains(s.Name)).ToList();
+            var before = found.Count;
+            int searched = 0, matched = 0;
+            foreach (var similar in unknown.Take(6))
             {
                 ct.ThrowIfCancellationRequested();
                 if (found.Count >= BatchSize) break;
+                searched++;
                 var results = await spotify.SearchAsync($"artist:\"{similar.Name}\"", ct);
                 var artist = results.Artists.FirstOrDefault(a => SearchRank.Score(similar.Name, a.Name) >= 700);
                 if (artist == null) continue;
+                matched++;
                 var tracks = results.Tracks.Where(t => t.ArtistUri == artist.Uri || t.Artist.Contains(artist.Name, StringComparison.CurrentCultureIgnoreCase));
                 found.AddRange(tracks.Where(Offer).Take(2)); // a couple of tracks each, so one artist does not fill the batch
             }
+            _notes.Add($"Similar artists of \"{seed.Name}\": {similars.Count} listed{Because()}, {unknown.Count} not already known, {searched} searched on Spotify, {matched} matched an artist, {found.Count - before} new tracks");
         }
         return found;
     }
+
+    /// <summary>The reason the last ListenBrainz or MusicBrainz lookup gave nothing, as " (reason)", or nothing at all.</summary>
+    string Because() => discovery.LastProblem is { } problem ? $" ({problem})" : "";
 
     /// <summary>True, and remembered, for a track that has not been offered and is not one the user already knows.</summary>
     bool Offer(Track track) => track.Uri != null && !track.IsLiked && _offered.Add(track.Uri);
