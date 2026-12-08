@@ -8,6 +8,9 @@ public sealed record LbTokenCheck(bool Valid, string UserName);
 /// <summary>An artist or a recording with how many times its owner listened to it over a period.</summary>
 public sealed record LbRanked(string Name, string Artist, int Listens);
 
+/// <summary>A recording ListenBrainz knows, with the ISRC code Spotify can be searched by (empty when it has none).</summary>
+public sealed record LbRecording(string Mbid, string Title, string Artist, string Isrc);
+
 /// <summary>Listens to recordings first released in one year.</summary>
 public sealed record LbYear(int Year, int Listens);
 
@@ -80,6 +83,49 @@ public static class ListenBrainzApi
         }
         return totals.Where(t => t.Value > 0).OrderByDescending(t => t.Value).ThenBy(t => t.Key, StringComparer.OrdinalIgnoreCase)
             .Select(t => new LbRanked(t.Key, "", t.Value)).ToList();
+    }
+
+
+    /// <summary>The recordings ListenBrainz recommends to a user, best first, as MusicBrainz identifiers.</summary>
+    public static List<string> ParseRecommendations(string? json)
+    {
+        var list = new List<string>();
+        if (!TryRoot(json, out var root) || !root.TryGetProperty("payload", out var payload) || payload.ValueKind != JsonValueKind.Object
+            || !payload.TryGetProperty("mbids", out var items) || items.ValueKind != JsonValueKind.Array)
+            return list;
+        var scored = new List<(string Mbid, double Score)>();
+        foreach (var item in items.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            var mbid = Text(item, "recording_mbid");
+            if (mbid.Length == 0) continue;
+            var score = item.TryGetProperty("score", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetDouble() : 0;
+            scored.Add((mbid, score));
+        }
+        return scored.OrderByDescending(x => x.Score).Select(x => x.Mbid).Distinct().ToList();
+    }
+
+    /// <summary>
+    /// What the metadata endpoint says about recordings: an object keyed by MusicBrainz identifier, each with the
+    /// recording's name and ISRCs and its artist. A recording missing a title or an artist cannot be looked up on Spotify and is left out.
+    /// </summary>
+    public static List<LbRecording> ParseRecordingMetadata(string? json)
+    {
+        var list = new List<LbRecording>();
+        if (!TryRoot(json, out var root)) return list;
+        foreach (var entry in root.EnumerateObject())
+        {
+            if (entry.Value.ValueKind != JsonValueKind.Object) continue;
+            if (!entry.Value.TryGetProperty("recording", out var recording) || recording.ValueKind != JsonValueKind.Object) continue;
+            var title = Text(recording, "name");
+            var artist = entry.Value.TryGetProperty("artist", out var a) && a.ValueKind == JsonValueKind.Object ? Text(a, "name") : "";
+            if (title.Length == 0 || artist.Length == 0) continue;
+            var isrc = recording.TryGetProperty("isrcs", out var codes) && codes.ValueKind == JsonValueKind.Array
+                       && codes.EnumerateArray().FirstOrDefault(c => c.ValueKind == JsonValueKind.String) is { ValueKind: JsonValueKind.String } first
+                ? first.GetString() ?? "" : "";
+            list.Add(new LbRecording(entry.Name, title, artist, isrc));
+        }
+        return list;
     }
 
 

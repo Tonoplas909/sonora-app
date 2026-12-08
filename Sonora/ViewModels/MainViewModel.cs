@@ -73,6 +73,7 @@ public sealed class MainViewModel : ObservableObject
     readonly ScrobbleService _scrobble = new();
     readonly ListenBrainzStatsService _listenBrainz = new();
     readonly DiscoveryService _discovery = new();
+    readonly DiscoveryMixService _mix;
     readonly HashSet<string> _liked = new(StringComparer.OrdinalIgnoreCase);
     readonly List<PageViewModel> _back = [];
     readonly List<PageViewModel> _forward = [];
@@ -139,6 +140,7 @@ public sealed class MainViewModel : ObservableObject
         Player.Error += ReportError;
         _scrobble.Error += ReportError;
         Spotify = new SpotifyAccount(dispatcher);
+        _mix = new DiscoveryMixService(_discovery, Spotify);
         Spotify.Engine.Error += ReportError;
         Spotify.Notice += ReportError;
         Loc.LanguageChanged += OnLanguageChanged;
@@ -752,6 +754,7 @@ public sealed class MainViewModel : ObservableObject
         // "Stop at the end of this track": the next track starting is the signal to pause.
         if (Sleep.ShouldStopOnTrackChange()) StopForSleep();
         if (IsEpisode(t)) _ = ResumeEpisodeAsync(t);
+        AdvanceDiscoveryMix(t);
         if (t.IsSpotify || t.IsRemoteLocal) { ScheduleSave(); return; }
         State.LastTrack = t.Path;
         var key = t.AlbumKey;
@@ -808,6 +811,84 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public void OpenStats() => Navigate(new StatsPage(this));
+
+    // ---------------- discovery mix ----------------
+
+    /// <summary>Below this many tracks still to play, the mix looks for more.</summary>
+    const int MixRefillBelow = 4;
+
+    CancellationTokenSource? _mixCts;
+    string _mixContext = "";
+    readonly HashSet<string> _mixTracks = [];
+    readonly HashSet<string> _mixPlayed = [];
+    bool _mixRefilling;
+
+    /// <summary>
+    /// Plays the discovery mix (issue #32): music picked for the user that they do not know yet, that never ends. It needs
+    /// the Spotify account (these are Spotify tracks), so a local-files-only Sonora has no mix, and the discovery feature
+    /// that allows contacting MusicBrainz and ListenBrainz. It carries on by itself while it is what is playing.
+    /// </summary>
+    public void StartDiscoveryMix() => _ = StartDiscoveryMixAsync();
+
+    async Task StartDiscoveryMixAsync()
+    {
+        if (!State.Features.Discovery) { ReportError(Loc.T("discover.disabled")); return; }
+        if (!Spotify.IsConnected) return;
+
+        StopDiscoveryMix();
+        _mix.Reset();
+        var cts = _mixCts = new CancellationTokenSource();
+        ReportError(Loc.T("discover.mix_building"));
+        List<Track> first;
+        try { first = await _mix.NextBatchAsync(_listenBrainzUser, cts.Token); }
+        catch (OperationCanceledException) { return; }
+        catch (Exception ex) { ReportError(ex.Message); return; }
+        if (cts.IsCancellationRequested) return; // another mix, or another list, was started meanwhile
+        if (first.Count == 0) { StopDiscoveryMix(); ReportError(Loc.T("discover.mix_empty")); return; }
+
+        _mixContext = Loc.T("discover.mix_name");
+        _mixTracks.Clear();
+        _mixPlayed.Clear();
+        foreach (var t in first) _mixTracks.Add(t.Uri!);
+        PlayTracks(first, 0, _mixContext);
+    }
+
+    void StopDiscoveryMix()
+    {
+        _mixCts?.Cancel();
+        _mixCts = null;
+        _mixContext = ""; // so a track that starts while the next mix is being built is not mistaken for the end of it
+        _mixRefilling = false;
+    }
+
+    /// <summary>Keeps the mix going: when it is playing and few of its tracks are left, queues the next batch.</summary>
+    void AdvanceDiscoveryMix(Track t)
+    {
+        if (_mixCts == null || _mixContext.Length == 0) return;
+        if (Player.ContextName != _mixContext) { StopDiscoveryMix(); return; } // something else is playing now: the mix is over
+        if (t.Uri != null && _mixPlayed.Add(t.Uri) && _mixTracks.Count - _mixPlayed.Count < MixRefillBelow) _ = RefillDiscoveryMixAsync();
+    }
+
+    async Task RefillDiscoveryMixAsync()
+    {
+        if (_mixRefilling || _mixCts is not { } cts) return;
+        _mixRefilling = true;
+        try
+        {
+            var batch = await _mix.NextBatchAsync(_listenBrainzUser, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            foreach (var t in batch)
+            {
+                _mixTracks.Add(t.Uri!);
+                Player.Enqueue(t);
+            }
+        }
+        catch (Exception)
+        {
+            // A batch that could not be found is not worth an error: the next track started asks again.
+        }
+        finally { if (_mixCts == cts) _mixRefilling = false; }
+    }
 
     public void ScheduleSave()
     {

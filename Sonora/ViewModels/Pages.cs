@@ -660,6 +660,9 @@ public sealed class DiscoverPage : PageViewModel
         if (f.ListeningLog) // Sonora's own log: no account needed
             Tiles.Add(new DiscoverTile(Loc.T("pages.your_statistics"), Loc.T("discover.stats_desc"), "",
                 new RelayCommand(main.OpenStats)));
+        if (f.Discovery) // needs the account like the tiles above: the mix is made of Spotify tracks
+            Tiles.Add(new DiscoverTile(Loc.T("discover.mix_tile"), Loc.T("discover.mix_tile_desc"), "\uE774",
+                new RelayCommand(main.StartDiscoveryMix, spotify)));
         if (f.Discovery && main.Spotify.TopArtists.Count > 0)
         {
             var seed = main.Spotify.TopArtists[0];
