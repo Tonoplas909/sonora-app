@@ -59,6 +59,16 @@ public static class SearchRank
         return best;
     }
 
+    /// <summary>
+    /// The items whose name matches what was typed, the closest first. Nothing typed keeps every item in its own order,
+    /// so a list that is filtered as the user types starts out as the full list.
+    /// </summary>
+    public static List<T> Filter<T>(IEnumerable<T> items, string? query, Func<T, string> name) =>
+        string.IsNullOrWhiteSpace(query)
+            ? items.ToList()
+            : items.Select(i => (Item: i, Score: Score(query, name(i)))).Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score).Select(x => x.Item).ToList();
+
     /// <summary>The label shown under the top result's name.</summary>
     public static string KindLabel(ResultKind kind) => kind switch
     {

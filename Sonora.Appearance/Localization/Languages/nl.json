@@ -494,6 +494,8 @@
     "menu.add_to_playlist": "Toevoegen aan afspeellijst",
     "menu.new_spotify_playlist": "Nieuwe Spotify-afspeellijst",
     "menu.new_playlist": "Nieuwe afspeellijst",
+    "playlist.search": "Zoek een afspeellijst",
+    "playlist.none_found": "Geen afspeellijst gevonden",
     "menu.remove_from_playlist": "Verwijderen uit deze afspeellijst",
     "menu.go_to_album": "Naar het album",
     "menu.go_to_artist": "Naar de artiest",

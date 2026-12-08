@@ -494,6 +494,8 @@
     "menu.add_to_playlist": "Zur Playlist hinzufügen",
     "menu.new_spotify_playlist": "Neue Spotify-Playlist",
     "menu.new_playlist": "Neue Playlist",
+    "playlist.search": "Playlist suchen",
+    "playlist.none_found": "Keine Playlist gefunden",
     "menu.remove_from_playlist": "Aus dieser Playlist entfernen",
     "menu.go_to_album": "Zum Album",
     "menu.go_to_artist": "Zum Interpreten",

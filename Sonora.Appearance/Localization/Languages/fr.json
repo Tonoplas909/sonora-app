@@ -494,6 +494,8 @@
     "menu.add_to_playlist": "Ajouter à la playlist",
     "menu.new_spotify_playlist": "Nouvelle playlist Spotify",
     "menu.new_playlist": "Nouvelle playlist",
+    "playlist.search": "Chercher une playlist",
+    "playlist.none_found": "Aucune playlist trouvée",
     "menu.remove_from_playlist": "Retirer de cette playlist",
     "menu.go_to_album": "Accéder à l'album",
     "menu.go_to_artist": "Accéder à l'artiste",

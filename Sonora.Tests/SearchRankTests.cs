@@ -74,4 +74,21 @@ public class SearchRankTests
         foreach (ResultKind kind in Enum.GetValues<ResultKind>())
             Assert.False(string.IsNullOrWhiteSpace(SearchRank.KindLabel(kind)));
     }
+
+    [Fact]
+    public void Filter_NothingTypedKeepsEveryItemInOrder()
+    {
+        string[] names = ["Road trip", "Chill", "Gym"];
+        Assert.Equal(names, SearchRank.Filter(names, "", n => n));
+        Assert.Equal(names, SearchRank.Filter(names, "   ", n => n));
+        Assert.Equal(names, SearchRank.Filter(names, null, n => n));
+    }
+
+    [Fact]
+    public void Filter_KeepsMatchesOnlyClosestFirstIgnoringAccentsAndCase()
+    {
+        string[] names = ["Best of Été", "Gym", "été", "Été 2024"];
+        Assert.Equal(["été", "Été 2024", "Best of Été"], SearchRank.Filter(names, "ETE", n => n));
+        Assert.Empty(SearchRank.Filter(names, "zzz", n => n));
+    }
 }

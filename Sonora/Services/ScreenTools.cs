@@ -229,6 +229,27 @@ public static class ScreenTools
         SetWindowPos(hwnd, IntPtr.Zero, work.Right - width, bottom ? work.Bottom - height : work.Top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
+    /// <summary>
+    /// Puts a small window at the pointer, moved back inside the work area of the screen the pointer is on if it would
+    /// hang over an edge. In physical pixels for the same reason as <see cref="PlaceInCorner"/>. The window must already be shown.
+    /// </summary>
+    public static void PlaceAtCursor(System.Windows.Window window)
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+        if (hwnd == IntPtr.Zero || !GetCursorPos(out var cursor)
+            || !GetMonitorInfo(MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST), ref info)) return;
+
+        // First onto that screen, so the window takes its scale and its pixel size is the real one; then back inside it.
+        SetWindowPos(hwnd, IntPtr.Zero, cursor.X, cursor.Y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        window.UpdateLayout();
+        if (!GetWindowRect(hwnd, out var rect)) return;
+        var work = info.Work;
+        var x = Math.Clamp(cursor.X, work.Left, Math.Max(work.Left, work.Right - (rect.Right - rect.Left)));
+        var y = Math.Clamp(cursor.Y, work.Top, Math.Max(work.Top, work.Bottom - (rect.Bottom - rect.Top)));
+        SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
     // ---------------- full-screen windows ----------------
 
     const int WM_GETMINMAXINFO = 0x0024;

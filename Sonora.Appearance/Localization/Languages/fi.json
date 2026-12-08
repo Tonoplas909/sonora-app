@@ -494,6 +494,8 @@
     "menu.add_to_playlist": "Lisää soittolistaan",
     "menu.new_spotify_playlist": "Uusi Spotify-soittolista",
     "menu.new_playlist": "Uusi soittolista",
+    "playlist.search": "Etsi soittolista",
+    "playlist.none_found": "Soittolistaa ei löytynyt",
     "menu.remove_from_playlist": "Poista tästä soittolistasta",
     "menu.go_to_album": "Siirry albumiin",
     "menu.go_to_artist": "Siirry esittäjään",
