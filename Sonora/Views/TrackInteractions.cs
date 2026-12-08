@@ -18,7 +18,8 @@ public static class TrackInteractions
     {
         if (list?.DataContext is MainViewModel) // the queue panel
         {
-            Vm.Player.JumpTo(row);
+            if (ReferenceEquals(list.ItemsSource, Vm.Player.History)) Vm.PlayTracks([row.Track], 0, Loc.T("queue.history")); // back to a past listen
+            else Vm.Player.JumpTo(row);
             return;
         }
         if (row.Track.IsMissing)
@@ -66,29 +67,18 @@ public static class TrackInteractions
         else
             Add(menu, Loc.T("common.add_to_liked_songs"), "", () => { foreach (var x in tracks.Where(x => !x.IsLiked)) vm.ToggleLike(x); });
 
-        var sub = new MenuItem { Header = Loc.T("menu.add_to_playlist"), Icon = Glyph("") };
-        if (spotify)
+        // A list of playlists can be long: it opens as a searchable, scrollable picker instead of a submenu (issue #30).
+        var owner = Window.GetWindow(item) ?? Application.Current.MainWindow;
+        Add(menu, Loc.T("menu.add_to_playlist"), "", () =>
         {
-            Add(sub, Loc.T("menu.new_spotify_playlist"), "", () => _ = vm.AddToSpotifyPlaylistAsync(null, tracks));
-            var owned = vm.Spotify.OwnedPlaylists;
-            if (owned.Count > 0) sub.Items.Add(new Separator());
-            foreach (var p in owned)
-            {
-                var target = p;
-                Add(sub, p.Name, "", () => _ = vm.AddToSpotifyPlaylistAsync(target, tracks));
-            }
-        }
-        else
-        {
-            Add(sub, Loc.T("menu.new_playlist"), "", () => vm.AddToPlaylist(vm.CreatePlaylist(), tracks));
-            if (vm.Playlists.Count > 0) sub.Items.Add(new Separator());
-            foreach (var p in vm.Playlists)
-            {
-                var target = p;
-                Add(sub, p.Name, "", () => vm.AddToPlaylist(target, tracks));
-            }
-        }
-        menu.Items.Add(sub);
+            if (spotify)
+                PlaylistPicker.Show(owner, Loc.T("menu.new_spotify_playlist"), () => _ = vm.AddToSpotifyPlaylistAsync(null, tracks),
+                    vm.Spotify.OwnedPlaylists.Select(p => new PlaylistChoice(p.Name, p.Subtitle, p.ArtPath,
+                        () => _ = vm.AddToSpotifyPlaylistAsync(p, tracks))).ToList());
+            else
+                PlaylistPicker.Show(owner, Loc.T("menu.new_playlist"), () => vm.AddToPlaylist(vm.CreatePlaylist(), tracks),
+                    vm.Playlists.Select(p => new PlaylistChoice(p.Name, p.Subtitle, p.ArtPath, () => vm.AddToPlaylist(p, tracks))).ToList());
+        });
 
         if (list?.DataContext is TracksPage { Playlist: { } pl })
             Add(menu, Loc.T("menu.remove_from_playlist"), "", () =>

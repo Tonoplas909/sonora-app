@@ -660,6 +660,9 @@ public sealed class DiscoverPage : PageViewModel
         if (f.ListeningLog) // Sonora's own log: no account needed
             Tiles.Add(new DiscoverTile(Loc.T("pages.your_statistics"), Loc.T("discover.stats_desc"), "",
                 new RelayCommand(main.OpenStats)));
+        if (f.Discovery) // needs the account like the tiles above: the mix is made of Spotify tracks
+            Tiles.Add(new DiscoverTile(Loc.T("discover.mix_tile"), Loc.T("discover.mix_tile_desc"), "\uE774",
+                new RelayCommand(main.StartDiscoveryMix, spotify)));
         if (f.Discovery && main.Spotify.TopArtists.Count > 0)
         {
             var seed = main.Spotify.TopArtists[0];
@@ -822,6 +825,9 @@ public sealed class StatsPage : PageViewModel
 
 public sealed record ActivityBar(string Label, int Listens, double Share);
 
+/// <summary>One breakdown of the ListenBrainz statistics (tracks, albums, genres…): as list rows and as the values a chart draws.</summary>
+public sealed record StatSection(string Title, List<StatRow> Rows, IReadOnlyList<ChartSlice> Slices);
+
 /// <summary>
 /// The listening statistics ListenBrainz keeps for the user whose token is set in the settings. Unlike
 /// <see cref="StatsPage"/>, which only knows what Sonora itself played, this covers every player the user
@@ -862,11 +868,23 @@ public sealed class ListenBrainzStatsPage : PageViewModel
     public bool Failed { get => _failed; private set { if (Set(ref _failed, value)) NotifyState(); } }
 
     public string Totals { get; private set; } = "";
-    public List<StatRow> TopTracks { get; private set; } = [];
-    public List<StatRow> TopArtists { get; private set; } = [];
+    public List<StatSection> Sections { get; private set; } = [];
     public List<ActivityBar> Activity { get; private set; } = [];
 
-    public bool IsEmpty => !_isLoading && !_failed && TopTracks.Count == 0 && TopArtists.Count == 0;
+    /// <summary>How the breakdowns are drawn (one of <see cref="ChartMath.Kinds"/>), remembered between visits.</summary>
+    public string ChartKind
+    {
+        get => Main.State.Features.StatsChart;
+        set
+        {
+            if (!ChartMath.Kinds.Contains(value) || Main.State.Features.StatsChart == value) return;
+            Main.State.Features.StatsChart = value;
+            Main.ScheduleSave();
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsEmpty => !_isLoading && !_failed && Sections.Count == 0;
     public bool HasContent => !_failed && !IsEmpty;
     public string ProblemText => _failed ? Loc.T("lb.unreachable") : Loc.T("lb.empty");
 
@@ -907,8 +925,24 @@ public sealed class ListenBrainzStatsPage : PageViewModel
     {
         Totals = stats.TotalListens >= 0 ? Loc.Count("lb.total", stats.TotalListens) : "";
         string Plays(int n) => Loc.Count("count.plays", n);
-        TopTracks = stats.Tracks.Select(t => new StatRow(t.Name, t.Artist, Plays(t.Listens), "")).ToList();
-        TopArtists = stats.Artists.Select(a => new StatRow(a.Name, "", Plays(a.Listens), "")).ToList();
+
+        var sections = new List<StatSection>();
+        void Ranked(string title, IReadOnlyList<LbRanked> items, int max = 25)
+        {
+            var top = items.Take(max).ToList();
+            if (top.Count == 0) return;
+            sections.Add(new StatSection(title,
+                top.Select(i => new StatRow(i.Name, i.Artist, Plays(i.Listens), "")).ToList(),
+                top.Select(i => new ChartSlice(i.Artist.Length > 0 ? $"{i.Name} — {i.Artist}" : i.Name, i.Listens)).ToList()));
+        }
+        Ranked(Loc.T("lb.top_tracks"), stats.Tracks);
+        Ranked(Loc.T("lb.top_albums"), stats.Albums);
+        Ranked(Loc.T("lb.top_artists"), stats.Artists);
+        Ranked(Loc.T("lb.top_genres"), stats.Genres);
+        var eras = ChartMath.Eras(stats.Years);
+        if (eras.Count > 0)
+            sections.Add(new StatSection(Loc.T("lb.top_years"), eras.Select(e => new StatRow(e.Label, "", Plays((int)e.Value), "")).ToList(), eras));
+        Sections = sections;
 
         var peak = stats.Activity.Count > 0 ? stats.Activity.Max(a => a.Listens) : 0;
         var format = range switch { "this_week" => "ddd", "this_month" => "d", "this_year" => "MMM", _ => "yyyy" };
@@ -916,7 +950,7 @@ public sealed class ListenBrainzStatsPage : PageViewModel
             .Select(a => new ActivityBar(a.FromUtc.ToString(format, Loc.Culture), a.Listens, peak > 0 ? (double)a.Listens / peak : 0))
             .ToList();
 
-        foreach (var p in new[] { nameof(Totals), nameof(TopTracks), nameof(TopArtists), nameof(Activity) })
+        foreach (var p in new[] { nameof(Totals), nameof(Sections), nameof(Activity) })
             OnPropertyChanged(p);
         NotifyState();
     }

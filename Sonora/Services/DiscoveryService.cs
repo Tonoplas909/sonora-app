@@ -1,5 +1,6 @@
 using System.Net.Http;
 using System.Text.Json;
+using Sonora.Appearance.Features;
 
 namespace Sonora.Services;
 
@@ -10,7 +11,8 @@ public sealed record SimilarArtist(string Name, string Mbid, int Score);
 /// Recommendations built outside Spotify. Spotify refuses its recommendation endpoints to third-party
 /// apps, so Sonora asks the open stack instead: MusicBrainz resolves an artist's name to an identifier,
 /// and ListenBrainz answers which artists people listen to alongside them.
-/// Only artist names are ever sent, and only for an artist the user has opened.
+/// Only artist names are ever sent, and only for an artist the user has opened; the discovery mix also asks for
+/// the recommendations ListenBrainz keeps under the name of the user whose token the settings hold.
 /// </summary>
 public sealed class DiscoveryService
 {
@@ -59,6 +61,36 @@ public sealed class DiscoveryService
                 found.Add(new SimilarArtist(name, id, (int)Num(item, "score")));
             }
             return found.OrderByDescending(a => a.Score).ToList();
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+
+    /// <summary>
+    /// What ListenBrainz's own model recommends to a user (it learns from everything they have scrobbled), as recordings
+    /// with a title, an artist and, when MusicBrainz has one, an ISRC to find the track on Spotify by. Empty when the
+    /// user has no recommendations yet or the service is unreachable.
+    /// </summary>
+    public async Task<List<LbRecording>> RecommendedRecordingsAsync(string listenBrainzUser, int count, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(listenBrainzUser)) return [];
+        try
+        {
+            var user = Uri.EscapeDataString(listenBrainzUser);
+            var ids = ListenBrainzApi.ParseRecommendations(
+                await Http.GetStringAsync($"https://api.listenbrainz.org/1/cf/recommendation/user/{user}/recording?count={count}", ct));
+            if (ids.Count == 0) return [];
+            var details = ListenBrainzApi.ParseRecordingMetadata(
+                await Http.GetStringAsync($"https://api.listenbrainz.org/1/metadata/recording/?recording_mbids={string.Join(',', ids)}&inc=artist", ct));
+            var byId = details.ToDictionary(r => r.Mbid);
+            return ids.Select(id => byId.GetValueOrDefault(id)).OfType<LbRecording>().ToList(); // in the order of the recommendations
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch
         {

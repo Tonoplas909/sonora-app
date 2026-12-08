@@ -38,6 +38,11 @@ public class ListenBrainzApiTests
         Assert.Empty(ListenBrainzApi.ParseArtists(body));
         Assert.Empty(ListenBrainzApi.ParseRecordings(body));
         Assert.Empty(ListenBrainzApi.ParseActivity(body));
+        Assert.Empty(ListenBrainzApi.ParseReleases(body));
+        Assert.Empty(ListenBrainzApi.ParseYears(body));
+        Assert.Empty(ListenBrainzApi.ParseGenres(body));
+        Assert.Empty(ListenBrainzApi.ParseRecommendations(body));
+        Assert.Empty(ListenBrainzApi.ParseRecordingMetadata(body));
         Assert.Equal(-1, ListenBrainzApi.ParseListenCount(body));
     }
 
@@ -98,5 +103,65 @@ public class ListenBrainzApiTests
         Assert.True(ListenBrainzApi.IsKnownRange("all_time"));
         Assert.False(ListenBrainzApi.IsKnownRange("../../x"));
         Assert.False(ListenBrainzApi.IsKnownRange(null));
+    }
+
+    [Fact]
+    public void ParseReleases_ReadsAlbumArtistAndCount()
+    {
+        var rows = ListenBrainzApi.ParseReleases("""
+            {"payload":{"releases":[{"release_name":"Discovery","artist_name":"Daft Punk","listen_count":30,"release_mbid":""},{"release_name":"","listen_count":5}]}}
+            """);
+        var row = Assert.Single(rows); // a release with no name cannot be shown
+        Assert.Equal(("Discovery", "Daft Punk", 30), (row.Name, row.Artist, row.Listens));
+    }
+
+    [Fact]
+    public void ParseYears_ReadsYearsAndSkipsOnesWithoutANumber()
+    {
+        var years = ListenBrainzApi.ParseYears("""
+            {"payload":{"era_activity":[{"year":1999,"listen_count":4},{"year":"x","listen_count":9},{"listen_count":2},{"year":2024,"listen_count":1}]}}
+            """);
+        Assert.Equal([new LbYear(1999, 4), new LbYear(2024, 1)], years);
+    }
+
+    [Fact]
+    public void ParseGenres_AddsUpTheHoursOfEachGenreAndRanksThem()
+    {
+        // The shape the server really sends: wrapped in "payload", one entry per genre and hour.
+        var genres = ListenBrainzApi.ParseGenres("""
+            {"payload":{"genre_activity":[
+              {"genre":"rock","hour":11,"listen_count":5},{"genre":"ambient","hour":9,"listen_count":9},
+              {"genre":"Rock","hour":14,"listen_count":6},{"genre":"jazz","hour":1,"listen_count":0}]}}
+            """);
+        Assert.Equal(["rock", "ambient"], genres.Select(g => g.Name)); // jazz had no listens; rock is 11, ambient 9
+        Assert.Equal([11, 9], genres.Select(g => g.Listens));
+    }
+
+    [Fact]
+    public void ParseGenres_AlsoReadsTheTopLevelResultTheDocumentationDescribes()
+    {
+        var genres = ListenBrainzApi.ParseGenres("""{"result":[{"genre":"electronic","hour":10,"listen_count":13}]}""");
+        Assert.Equal("electronic", Assert.Single(genres).Name);
+    }
+
+    [Fact]
+    public void ParseRecommendations_ReturnsTheBestScoredFirstWithoutDuplicates()
+    {
+        var mbids = ListenBrainzApi.ParseRecommendations("""
+            {"payload":{"mbids":[{"recording_mbid":"b","score":0.2},{"recording_mbid":"a","score":0.9},{"recording_mbid":"b","score":0.1},{"score":5}]}}
+            """);
+        Assert.Equal(["a", "b"], mbids);
+    }
+
+    [Fact]
+    public void ParseRecordingMetadata_ReadsTitleArtistAndIsrc_AndSkipsWhatSpotifyCouldNotFind()
+    {
+        var recordings = ListenBrainzApi.ParseRecordingMetadata("""
+            {"m1":{"artist":{"name":"Tycho"},"recording":{"name":"Awake","isrcs":["US2J71309901","X"]}},
+             "m2":{"artist":{"name":"Air"},"recording":{"name":"Cherry Blossom Girl","isrcs":[]}},
+             "m3":{"recording":{"name":"No artist"}},
+             "m4":{"artist":{"name":"Nobody"},"recording":{}}}
+            """);
+        Assert.Equal([new LbRecording("m1", "Awake", "Tycho", "US2J71309901"), new LbRecording("m2", "Cherry Blossom Girl", "Air", "")], recordings);
     }
 }

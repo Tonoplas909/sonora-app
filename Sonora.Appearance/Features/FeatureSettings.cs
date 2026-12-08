@@ -26,6 +26,9 @@ public sealed class FeatureSettings
     public Shortcuts Shortcuts { get; set; } = new();
     public string TopRange { get; set; } = "short_term";
 
+    /// <summary>How the ListenBrainz statistics are drawn: one of <see cref="ChartMath.Kinds"/>.</summary>
+    public string StatsChart { get; set; } = "bars";
+
     /// <summary>Look for a new version of Sonora each time it opens (on by default; the settings page also has a manual button).</summary>
     public bool UpdateCheck { get; set; } = true;
 
@@ -63,6 +66,7 @@ public sealed class FeatureSettings
         if (!LibrarySorts.Contains(LibrarySort)) LibrarySort = "recent";
         if (string.IsNullOrEmpty(LibrarySource)) LibrarySource = LibrarySources.All;
         if (!TopRanges.Contains(TopRange)) TopRange = "short_term";
+        if (!ChartMath.Kinds.Contains(StatsChart)) StatsChart = "bars";
         UpdateChannel = UpdateChannels.Normalize(UpdateChannel);
         RecentSearches = (RecentSearches ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Take(MaxRecentSearches).ToList();
         Pinned = (Pinned ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();

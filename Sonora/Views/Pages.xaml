@@ -595,6 +595,16 @@
                     <RadioButton Style="{DynamicResource Chip}" GroupName="ListenBrainzRange" Content="{loc:T pages.all_time}" Margin="0,0,8,4"
                                  IsChecked="{Binding Range, Converter={StaticResource Eq}, ConverterParameter=all_time}" />
                 </WrapPanel>
+                <WrapPanel Margin="0,0,0,8">
+                    <RadioButton Style="{DynamicResource Chip}" GroupName="ListenBrainzChart" Content="{loc:T lb.chart_list}" Margin="0,0,8,4"
+                                 IsChecked="{Binding ChartKind, Converter={StaticResource Eq}, ConverterParameter=list}" />
+                    <RadioButton Style="{DynamicResource Chip}" GroupName="ListenBrainzChart" Content="{loc:T lb.chart_bars}" Margin="0,0,8,4"
+                                 IsChecked="{Binding ChartKind, Converter={StaticResource Eq}, ConverterParameter=bars}" />
+                    <RadioButton Style="{DynamicResource Chip}" GroupName="ListenBrainzChart" Content="{loc:T lb.chart_columns}" Margin="0,0,8,4"
+                                 IsChecked="{Binding ChartKind, Converter={StaticResource Eq}, ConverterParameter=columns}" />
+                    <RadioButton Style="{DynamicResource Chip}" GroupName="ListenBrainzChart" Content="{loc:T lb.chart_pie}" Margin="0,0,8,4"
+                                 IsChecked="{Binding ChartKind, Converter={StaticResource Eq}, ConverterParameter=pie}" />
+                </WrapPanel>
                 <TextBlock Text="{Binding Totals}" FontWeight="SemiBold" FontSize="{DynamicResource Size.Text.Large}"
                            Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,4,0,0" />
 
@@ -633,34 +643,62 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <ContentControl Style="{DynamicResource SectionTitleBox}" Content="{loc:T lb.top_tracks}" />
-                    <ItemsControl ItemsSource="{Binding TopTracks}">
+                    <!-- Tracks, albums, artists, genres and release years: each drawn the way the chips above ask. -->
+                    <ItemsControl ItemsSource="{Binding Sections}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <DockPanel Margin="0,0,0,6">
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Plays}" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource Brush.TextSecondary}" FontFamily="{DynamicResource Font.Numbers}"
-                                               FontSize="{DynamicResource Size.Text.Small}" Margin="12,0,0,0" />
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.TextPrimary}" />
-                                        <TextBlock Text="{Binding Subtitle}" FontSize="{DynamicResource Size.Text.Small}" TextTrimming="CharacterEllipsis"
-                                                   Foreground="{DynamicResource Brush.TextSecondary}" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <ContentControl Style="{DynamicResource SectionTitleBox}" Content="{loc:T lb.top_artists}" />
-                    <ItemsControl ItemsSource="{Binding TopArtists}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,0,0,6">
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Plays}" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource Brush.TextSecondary}" FontFamily="{DynamicResource Font.Numbers}"
-                                               FontSize="{DynamicResource Size.Text.Small}" Margin="12,0,0,0" />
-                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.TextPrimary}" />
-                                </DockPanel>
+                                <StackPanel>
+                                    <ContentControl Style="{DynamicResource SectionTitleBox}" Content="{Binding Title}" />
+                                    <v:StatChart Items="{Binding Slices}" Kind="{Binding DataContext.ChartKind, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                                 OtherLabel="{loc:T lb.other}" Accent="{DynamicResource Brush.Accent}" TextBrush="{DynamicResource Brush.TextPrimary}"
+                                                 MutedBrush="{DynamicResource Brush.TextSecondary}" GapBrush="{DynamicResource Brush.Surface}" Margin="0,0,0,4">
+                                        <v:StatChart.Style>
+                                            <Style TargetType="v:StatChart">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DataContext.ChartKind, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="list">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </v:StatChart.Style>
+                                    </v:StatChart>
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.Style>
+                                            <Style TargetType="ItemsControl">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DataContext.ChartKind, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="list">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ItemsControl.Style>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,0,0,6">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Plays}" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource Brush.TextSecondary}" FontFamily="{DynamicResource Font.Numbers}"
+                                                               FontSize="{DynamicResource Size.Text.Small}" Margin="12,0,0,0" />
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.TextPrimary}" />
+                                                        <TextBlock Text="{Binding Subtitle}" FontSize="{DynamicResource Size.Text.Small}" TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource Brush.TextSecondary}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Subtitle}" Value="">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
