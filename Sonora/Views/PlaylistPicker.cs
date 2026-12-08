@@ -36,12 +36,8 @@ static class PlaylistPicker
         w.SetResourceReference(Window.BackgroundProperty, "Brush.Surface");
         w.SetResourceReference(Window.ForegroundProperty, "Brush.TextPrimary");
 
-        var search = new TextBox { Margin = new Thickness(12, 12, 12, 8), VerticalContentAlignment = VerticalAlignment.Center, ToolTip = Loc.T("playlist.search") };
-        var hint = new TextBlock { Text = Loc.T("playlist.search"), IsHitTestVisible = false, Margin = new Thickness(18, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        hint.SetResourceReference(TextBlock.ForegroundProperty, "Brush.TextMuted");
-        var searchBox = new Grid();
-        searchBox.Children.Add(search);
-        searchBox.Children.Add(hint);
+        var search = new TextBox { Margin = new Thickness(12, 12, 12, 8), Tag = Loc.T("playlist.search") };
+        search.SetResourceReference(FrameworkElement.StyleProperty, "SearchBox"); // the same box as the main search: its own placeholder and caret position
 
         var create = new Button { Content = "+  " + newLabel, Margin = new Thickness(12, 0, 12, 8), HorizontalContentAlignment = HorizontalAlignment.Left };
         create.SetResourceReference(FrameworkElement.StyleProperty, "PillOutline");
@@ -60,7 +56,6 @@ static class PlaylistPicker
             foreach (var c in shown) list.Items.Add(new ListBoxItem { Content = Row(c), Tag = c });
             list.SelectedIndex = shown.Count > 0 && search.Text.Length > 0 ? 0 : -1;
             none.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         search.TextChanged += (_, _) => Refresh();
 
@@ -90,7 +85,7 @@ static class PlaylistPicker
         };
 
         var top = new StackPanel();
-        top.Children.Add(searchBox);
+        top.Children.Add(search);
         top.Children.Add(create);
         var root = new DockPanel();
         DockPanel.SetDock(top, Dock.Top);

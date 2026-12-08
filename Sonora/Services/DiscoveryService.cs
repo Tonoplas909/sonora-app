@@ -24,6 +24,9 @@ public sealed class DiscoveryService
 
     static readonly HttpClient Http = CreateClient();
 
+    /// <summary>Why the last lookup came back empty, for the error log: a failure or a plain "nothing", whichever it was.</summary>
+    public string? LastProblem { get; private set; }
+
     readonly Dictionary<string, string?> _mbids = new(StringComparer.CurrentCultureIgnoreCase);
     readonly SemaphoreSlim _oneAtATime = new(1, 1);
     DateTime _lastMusicBrainzCall = DateTime.MinValue;
@@ -41,15 +44,16 @@ public sealed class DiscoveryService
     /// </summary>
     public async Task<List<SimilarArtist>> SimilarArtistsAsync(string artistName, CancellationToken ct = default)
     {
+        LastProblem = null;
         if (string.IsNullOrWhiteSpace(artistName)) return [];
         var mbid = await ResolveMbidAsync(artistName, ct);
-        if (mbid == null) return [];
+        if (mbid == null) { LastProblem ??= "MusicBrainz gave no confident match for the artist, or was busy"; return []; }
 
         try
         {
             var url = $"https://labs.api.listenbrainz.org/similar-artists/json?artist_mbids={mbid}&algorithm={Algorithm}";
             using var doc = JsonDocument.Parse(await Http.GetStringAsync(url, ct));
-            if (doc.RootElement.ValueKind != JsonValueKind.Array) return [];
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) { LastProblem = "ListenBrainz answered with something else than a list of artists"; return []; }
 
             var found = new List<SimilarArtist>();
             foreach (var item in doc.RootElement.EnumerateArray())
@@ -60,10 +64,12 @@ public sealed class DiscoveryService
                 if (string.Equals(name, artistName, StringComparison.CurrentCultureIgnoreCase)) continue;
                 found.Add(new SimilarArtist(name, id, (int)Num(item, "score")));
             }
+            if (found.Count == 0) LastProblem = "ListenBrainz lists no similar artists";
             return found.OrderByDescending(a => a.Score).ToList();
         }
-        catch
+        catch (Exception ex)
         {
+            LastProblem = $"{ex.GetType().Name}: {ex.Message}";
             return [];
         }
     }
@@ -76,24 +82,28 @@ public sealed class DiscoveryService
     /// </summary>
     public async Task<List<LbRecording>> RecommendedRecordingsAsync(string listenBrainzUser, int count, CancellationToken ct = default)
     {
+        LastProblem = null;
         if (string.IsNullOrWhiteSpace(listenBrainzUser)) return [];
         try
         {
             var user = Uri.EscapeDataString(listenBrainzUser);
             var ids = ListenBrainzApi.ParseRecommendations(
                 await Http.GetStringAsync($"https://api.listenbrainz.org/1/cf/recommendation/user/{user}/recording?count={count}", ct));
-            if (ids.Count == 0) return [];
+            if (ids.Count == 0) { LastProblem = "ListenBrainz has no recommendations for this account yet"; return []; }
             var details = ListenBrainzApi.ParseRecordingMetadata(
                 await Http.GetStringAsync($"https://api.listenbrainz.org/1/metadata/recording/?recording_mbids={string.Join(',', ids)}&inc=artist", ct));
             var byId = details.ToDictionary(r => r.Mbid);
-            return ids.Select(id => byId.GetValueOrDefault(id)).OfType<LbRecording>().ToList(); // in the order of the recommendations
+            var list = ids.Select(id => byId.GetValueOrDefault(id)).OfType<LbRecording>().ToList(); // in the order of the recommendations
+            if (list.Count == 0) LastProblem = $"ListenBrainz recommended {ids.Count} recordings but its metadata service knew none of them";
+            return list;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            LastProblem = $"{ex.GetType().Name}: {ex.Message}";
             return [];
         }
     }
@@ -124,9 +134,10 @@ public sealed class DiscoveryService
                 if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)
                 {
                     if (attempt == 0) continue;
+                    LastProblem = "MusicBrainz is busy (503)";
                     return null; // busy, not absent: leave the name uncached so it can be tried again
                 }
-                if (!response.IsSuccessStatusCode) return null;
+                if (!response.IsSuccessStatusCode) { LastProblem = $"MusicBrainz answered {(int)response.StatusCode}"; return null; }
 
                 using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
                 string? mbid = null;
@@ -142,8 +153,9 @@ public sealed class DiscoveryService
             }
             return null;
         }
-        catch
+        catch (Exception ex)
         {
+            LastProblem = $"MusicBrainz unreachable: {ex.GetType().Name}: {ex.Message}";
             return null; // unreachable rather than absent: nothing worth remembering
         }
         finally

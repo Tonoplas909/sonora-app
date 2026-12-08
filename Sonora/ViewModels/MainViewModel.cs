@@ -104,6 +104,8 @@ public sealed class MainViewModel : ObservableObject
     }
     bool _snapshotMode;
 
+    public ICommand OpenErrorLogCommand { get; } = new RelayCommand(ErrorLog.Reveal);
+
     public ICommand OpenAppearanceCommand => _openAppearance ??= new RelayCommand(() => Navigate(new AppearancePage(this)));
     ICommand? _openAppearance;
 
@@ -560,7 +562,7 @@ public sealed class MainViewModel : ObservableObject
     async Task Guard(Task task)
     {
         try { await task; }
-        catch (Exception ex) { ReportError(ex.Message); }
+        catch (Exception ex) { ErrorLog.Write("Action failed", ex); ReportError(ex.Message); }
     }
 
     static void OpenUrl(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -872,7 +874,13 @@ public sealed class MainViewModel : ObservableObject
         catch (OperationCanceledException) { return; }
         catch (Exception ex) { ReportError(ex.Message); return; }
         if (cts.IsCancellationRequested) return; // another mix, or another list, was started meanwhile
-        if (first.Count == 0) { StopDiscoveryMix(); ReportError(Loc.T("discover.mix_empty")); return; }
+        if (first.Count == 0)
+        {
+            ErrorLog.Write("The discovery mix found nothing", _mix.Diagnosis);
+            StopDiscoveryMix();
+            ReportError(Loc.T("discover.mix_empty"));
+            return;
+        }
 
         _mixContext = Loc.T("discover.mix_name");
         _mixTracks.Clear();
@@ -911,9 +919,10 @@ public sealed class MainViewModel : ObservableObject
                 Player.Enqueue(t);
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // A batch that could not be found is not worth an error: the next track started asks again.
+            ErrorLog.Write("The discovery mix could not find its next tracks", ex);
         }
         finally { if (_mixCts == cts) _mixRefilling = false; }
     }
@@ -1163,7 +1172,7 @@ public sealed class MainViewModel : ObservableObject
             File.WriteAllBytes(file, jpeg);
             SetTrackCover(t, file);
         }
-        catch (Exception ex) { ReportError(ex.Message); }
+        catch (Exception ex) { ErrorLog.Write("Action failed", ex); ReportError(ex.Message); }
     }
 
     /// <summary>Back to the album's cover.</summary>
@@ -1676,7 +1685,7 @@ public sealed class MainViewModel : ObservableObject
             }
             ReportError(Loc.T(save ? "library.added_to_library" : "library.removed_from_library"));
         }
-        catch (Exception ex) { ReportError(ex.Message); }
+        catch (Exception ex) { ErrorLog.Write("Action failed", ex); ReportError(ex.Message); }
     }
 
     public Task<List<SpotifyDevice>> GetDevicesAsync() => Spotify.Engine.GetDevicesAsync();
@@ -1684,7 +1693,7 @@ public sealed class MainViewModel : ObservableObject
     public async Task TransferToAsync(SpotifyDevice device)
     {
         try { await Spotify.Engine.TransferAsync(device.Id, Player.IsPlaying); }
-        catch (Exception ex) { ReportError(ex.Message); }
+        catch (Exception ex) { ErrorLog.Write("Action failed", ex); ReportError(ex.Message); }
     }
 
     // ---------------- likes & playlists ----------------
@@ -1764,7 +1773,7 @@ public sealed class MainViewModel : ObservableObject
             await Spotify.ReorderPlaylistAsync(p, from, to > from ? to + 1 : to);
             if (CurrentPage is TracksPage { SpotifyPlaylist: { } shown } tp && shown.Id == p.Id) await tp.Reload();
         }
-        catch (Exception ex) { ReportError(ex.Message); }
+        catch (Exception ex) { ErrorLog.Write("Action failed", ex); ReportError(ex.Message); }
     }
 
     /// <summary>Changes a Spotify playlist's name, description, visibility or collaboration.</summary>
@@ -1777,7 +1786,7 @@ public sealed class MainViewModel : ObservableObject
             if (CurrentPage is TracksPage tp && tp.SpotifyPlaylist == p && name != null) tp.Header = name;
             ReportError(Loc.T("playlist.updated"));
         }
-        catch (Exception ex) { ReportError(ex.Message); }
+        catch (Exception ex) { ErrorLog.Write("Action failed", ex); ReportError(ex.Message); }
     }
 
     /// <summary>Picks an image and sets it as a Spotify playlist's cover.</summary>
@@ -1801,7 +1810,7 @@ public sealed class MainViewModel : ObservableObject
             await Spotify.SetPlaylistCoverAsync(p, jpeg);
             ReportError(Loc.T("playlist.cover_updated"));
         }
-        catch (Exception ex) { ReportError(ex.Message); }
+        catch (Exception ex) { ErrorLog.Write("Action failed", ex); ReportError(ex.Message); }
     }
 
     public void RemoveFromPlaylist(Playlist p, int index)

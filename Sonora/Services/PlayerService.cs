@@ -709,11 +709,13 @@ public sealed class PlayerService : ObservableObject, IDisposable
                 await _spotify!.PlayAsync(contextUri, [uri], 0);
                 return;
             }
-            catch (SpotifyException)
+            catch (SpotifyException ex)
             {
-                // The row is not part of that source (it was added to the queue by hand): play the rest as a list.
+                // The row is not part of that source (it was added to the queue by hand), or Spotify refused it: play the rest as a list.
+                ErrorLog.Write($"Playing a queue row inside {contextUri} was refused; playing it as a plain list instead (Spotify will not show the playlist)", ex);
             }
         }
+        else ErrorLog.Write("Playing a queue row as a plain list", "No playlist or album is known for what is playing (the list was filtered or sorted when it was started, or it is not a Spotify list), so Spotify has no source to show.");
         var rest = Upcoming.Skip(n - 1).Select(r => r.Track).Take(100).ToList();
         if (rest.Count == 0) rest = [row.Track];
         PlayContext(rest, 0, ContextName);
@@ -870,7 +872,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
     async Task Run(Task task)
     {
         try { await task; }
-        catch (Exception ex) { Error?.Invoke(ex.Message); }
+        catch (Exception ex) { ErrorLog.Write("Player action failed", ex); Error?.Invoke(ex.Message); }
     }
 
     // ---------------- local engine internals ----------------
