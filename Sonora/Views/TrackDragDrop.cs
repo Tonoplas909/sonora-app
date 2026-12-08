@@ -59,16 +59,21 @@ public static class TrackDragDrop
         var rows = list?.SelectedItems.OfType<TrackRow>().ToList() is { Count: > 0 } picked && picked.Contains(row)
             ? picked
             : [row];
-        var payload = new TrackDrag(rows, list?.DataContext as PageViewModel);
+        StartDrag(item, new TrackDrag(rows, list?.DataContext as PageViewModel));
+    }
 
+    static void StartDrag(UIElement source, TrackDrag payload)
+    {
         // DoDragDrop returns when the drag ends, so the card lives exactly as long as the drag.
         GiveFeedbackEventHandler follow = (_, _) => _ghost?.Follow();
-        _ghost = Application.Current.MainWindow.Content is UIElement root ? TrackDragGhost.Show(root, row.Track.Title, rows.Count) : null;
-        item.GiveFeedback += follow;
-        try { DragDrop.DoDragDrop(item, new DataObject(TrackDrag.Format, payload), DragDropEffects.Move | DragDropEffects.Copy); }
+        _ghost = Application.Current.MainWindow.Content is UIElement root
+            ? TrackDragGhost.Show(root, payload.Rows[0].Track.Title, payload.Rows.Count)
+            : null;
+        source.GiveFeedback += follow;
+        try { DragDrop.DoDragDrop(source, new DataObject(TrackDrag.Format, payload), DragDropEffects.Move | DragDropEffects.Copy); }
         finally
         {
-            item.GiveFeedback -= follow;
+            source.GiveFeedback -= follow;
             _ghost?.Close();
             _ghost = null;
             Leave();
@@ -76,6 +81,35 @@ public static class TrackDragDrop
     }
 
     public static void CancelDrag(object sender, MouseButtonEventArgs e) => _armed = false;
+
+    // ---------------- the playing track: drag it out of the player panel ----------------
+
+    /// <summary>
+    /// Turns an element of the player panel (the cover, the title) into a handle on the track that is playing: dragged
+    /// onto a playlist of the library, it is added there like a row dragged from a list (issue #29).
+    /// </summary>
+    public static readonly DependencyProperty DragCurrentProperty =
+        DependencyProperty.RegisterAttached("DragCurrent", typeof(bool), typeof(TrackDragDrop), new PropertyMetadata(false, (d, e) =>
+        {
+            if (d is not UIElement element || e.NewValue is not true) return;
+            element.PreviewMouseLeftButtonDown += (_, args) => { _currentArmed = true; _origin = args.GetPosition(null); };
+            element.PreviewMouseLeftButtonUp += (_, _) => _currentArmed = false;
+            element.PreviewMouseMove += (_, args) => MaybeDragCurrent(element, args);
+        }));
+
+    public static bool GetDragCurrent(DependencyObject d) => (bool)d.GetValue(DragCurrentProperty);
+    public static void SetDragCurrent(DependencyObject d, bool v) => d.SetValue(DragCurrentProperty, v);
+
+    static bool _currentArmed;
+
+    static void MaybeDragCurrent(UIElement source, MouseEventArgs e)
+    {
+        if (!_currentArmed || e.LeftButton != MouseButtonState.Pressed) return;
+        var moved = e.GetPosition(null) - _origin;
+        if (Math.Abs(moved.X) < Threshold && Math.Abs(moved.Y) < Threshold) return;
+        _currentArmed = false;
+        if (Vm.Player.Current is { IsMissing: false } track) StartDrag(source, new TrackDrag([new TrackRow(1, track)], null));
+    }
 
     // ---------------- drop on another row: reorder inside a playlist ----------------
 

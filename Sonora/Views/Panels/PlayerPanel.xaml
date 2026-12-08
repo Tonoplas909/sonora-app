@@ -120,7 +120,8 @@
 
         <!-- The pieces below are shared by both now-playing faces, which differ only in how they arrange them. -->
         <DataTemplate x:Key="BigCover">
-            <Viewbox Stretch="Uniform" StretchDirection="Both" v:Motion.OnChange="{Binding Player.Current}" Visibility="{Binding Player.HasTrack, Converter={StaticResource BoolToVis}}">
+            <Viewbox Stretch="Uniform" StretchDirection="Both" v:Motion.OnChange="{Binding Player.Current}" v:TrackDragDrop.DragCurrent="True"
+                     Visibility="{Binding Player.HasTrack, Converter={StaticResource BoolToVis}}">
                 <Grid Width="300" Height="300">
                     <Grid.Effect>
                         <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.45" />
@@ -140,7 +141,7 @@
         <DataTemplate x:Key="TrackDetails">
             <DockPanel v:Motion.OnChange="{Binding Player.Current}" Visibility="{Binding Player.HasTrack, Converter={StaticResource BoolToVis}}">
                 <Button DockPanel.Dock="Right" Style="{StaticResource LikeButton}" FontSize="20" VerticalAlignment="Center" />
-                <StackPanel>
+                <StackPanel v:TrackDragDrop.DragCurrent="True">
                     <Button Style="{StaticResource LinkText}" Content="{Binding Player.Current.Title}" FontSize="{DynamicResource Size.Text.Section}"
                             FontFamily="{DynamicResource Font.Display}" FontWeight="Bold" Command="{Binding OpenCurrentAlbumCommand}" />
                     <Button Style="{StaticResource LinkText}" Content="{Binding Player.Current.Artist}" FontSize="{DynamicResource Size.Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
@@ -221,7 +222,7 @@
             <!-- Track: cover, title and artist, like -->
             <v:PriorityRow v:Adaptive.Priority="6" v:Adaptive.Weight="3" v:Adaptive.Basis="300" Spacing="14" VerticalAlignment="Center"
                            Visibility="{Binding Player.HasTrack, Converter={StaticResource BoolToVis}}">
-                <Grid v:Adaptive.Priority="4" Width="56" Height="56" v:Motion.OnChange="{Binding Player.Current}">
+                <Grid v:Adaptive.Priority="4" Width="56" Height="56" v:Motion.OnChange="{Binding Player.Current}" v:TrackDragDrop.DragCurrent="True">
                     <Border CornerRadius="{DynamicResource Radius.Art}" Background="{DynamicResource Brush.Hover}">
                         <TextBlock Style="{StaticResource GlyphText}" Text="&#xE8D6;" Foreground="{DynamicResource Brush.TextMuted}" FontSize="20" />
                     </Border>
