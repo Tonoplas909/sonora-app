@@ -498,6 +498,7 @@
     "discover.mix_name": "Entdeckungs-Mix",
     "discover.mix_building": "Dein Entdeckungs-Mix wird zusammengestellt …",
     "discover.mix_empty": "Noch nichts Neues gefunden. Höre ein paar Titel mehr und versuche es erneut.",
+    "discover.mix_unreachable": "ListenBrainz und MusicBrainz sind von diesem Netzwerk aus nicht erreichbar, der Entdeckungs-Mix kann nicht erstellt werden. Versuche ein anderes Netzwerk oder ein VPN.",
     "tops.empty": "Spotify hat für diesen Zeitraum noch nicht genug Hördaten.",
     "stats.empty": "In diesem Zeitraum noch nichts. Sonora zählt einen Titel, wenn er wirklich gehört wurde.",
     "stats.log_disabled": "Der lokale Hörverlauf ist in den Einstellungen deaktiviert.",

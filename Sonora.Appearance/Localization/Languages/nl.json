@@ -498,6 +498,7 @@
     "discover.mix_name": "Ontdekkingsmix",
     "discover.mix_building": "Je ontdekkingsmix wordt samengesteld…",
     "discover.mix_empty": "Nog niets nieuws gevonden. Luister naar wat meer nummers en probeer het opnieuw.",
+    "discover.mix_unreachable": "ListenBrainz en MusicBrainz zijn vanaf dit netwerk niet bereikbaar, dus de ontdekkingsmix kan niet worden samengesteld. Probeer een ander netwerk of een VPN.",
     "tops.empty": "Spotify heeft nog niet genoeg luistergegevens voor deze periode.",
     "stats.empty": "Nog niets in deze periode. Sonora telt een nummer wanneer het echt beluisterd is.",
     "stats.log_disabled": "De lokale luistergeschiedenis is uitgeschakeld in de instellingen.",

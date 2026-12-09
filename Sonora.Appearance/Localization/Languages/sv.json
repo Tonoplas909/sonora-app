@@ -498,6 +498,7 @@
     "discover.mix_name": "Upptäcktsmix",
     "discover.mix_building": "Sammanställer din upptäcktsmix …",
     "discover.mix_empty": "Hittade inget nytt än. Lyssna på några fler spår och försök igen.",
+    "discover.mix_unreachable": "ListenBrainz och MusicBrainz går inte att nå från det här nätverket, så upptäcktsmixen kan inte skapas. Prova ett annat nätverk eller ett VPN.",
     "tops.empty": "Spotify har ännu inte tillräckligt med lyssningsdata för den här perioden.",
     "stats.empty": "Ännu inget under den här perioden. Sonora räknar en låt när den verkligen har lyssnats på.",
     "stats.log_disabled": "Den lokala lyssningshistoriken är avstängd i inställningarna.",
