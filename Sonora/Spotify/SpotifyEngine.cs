@@ -5,6 +5,7 @@ using Microsoft.Web.WebView2.Core;
 using Sonora.Models;
 using Sonora.Services;
 using static Sonora.Spotify.SpotifyCatalog;
+using Sonora.Appearance.Features;
 using Sonora.Appearance.Localization;
 
 namespace Sonora.Spotify;
@@ -266,7 +267,8 @@ public sealed class SpotifyEngine(SpotifyApi api, SpotifyAuth auth, SpotifyCatal
     public Task SetVolumeAsync(double percent)
     {
         percent = Math.Clamp(percent, 0, 100);
-        if (IsTargetSonora) { Post(new { cmd = "volume", v = percent / 100.0 }); return Task.CompletedTask; }
+        // Sonora's own player is told a signal scale; Spotify's other devices take the slider position and apply their own curve.
+        if (IsTargetSonora) { Post(new { cmd = "volume", v = VolumeCurve.Gain(percent) }); return Task.CompletedTask; }
         return api.SendAsync(HttpMethod.Put, $"me/player/volume?volume_percent={(int)percent}" + DeviceQuery('&'));
     }
 

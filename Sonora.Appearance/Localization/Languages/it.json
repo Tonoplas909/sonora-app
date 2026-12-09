@@ -498,6 +498,7 @@
     "discover.mix_name": "Mix scoperta",
     "discover.mix_building": "Preparo il tuo mix scoperta…",
     "discover.mix_empty": "Non ho ancora trovato nulla di nuovo. Ascolta qualche brano in più e riprova.",
+    "discover.mix_unreachable": "ListenBrainz e MusicBrainz non sono raggiungibili da questa rete, quindi il mix scoperta non può essere creato. Prova un'altra rete o una VPN.",
     "tops.empty": "Spotify non ha ancora abbastanza dati di ascolto per questo periodo.",
     "stats.empty": "Ancora niente in questo periodo. Sonora conta un brano quando è stato ascoltato davvero.",
     "stats.log_disabled": "La cronologia di ascolto locale è disattivata nelle impostazioni.",

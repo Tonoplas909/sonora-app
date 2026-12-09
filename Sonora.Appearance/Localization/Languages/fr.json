@@ -498,6 +498,7 @@
     "discover.mix_name": "Mix découverte",
     "discover.mix_building": "Préparation de votre mix découverte…",
     "discover.mix_empty": "Rien de nouveau n'a été trouvé pour l'instant. Écoutez quelques titres de plus et réessayez.",
+    "discover.mix_unreachable": "ListenBrainz et MusicBrainz sont injoignables depuis ce réseau : le mix découverte ne peut pas se construire. Essayez un autre réseau ou un VPN.",
     "tops.empty": "Spotify n'a pas encore assez d'écoutes sur cette période.",
     "stats.empty": "Rien encore sur cette période. Sonora enregistre un titre une fois qu'il a été écouté pour de bon.",
     "stats.log_disabled": "L'historique d'écoute local est désactivé dans les paramètres.",

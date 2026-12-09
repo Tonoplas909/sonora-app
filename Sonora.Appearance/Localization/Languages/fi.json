@@ -498,6 +498,7 @@
     "discover.mix_name": "Löytömiksi",
     "discover.mix_building": "Kootaan löytömiksiäsi…",
     "discover.mix_empty": "Mitään uutta ei vielä löytynyt. Kuuntele muutama kappale lisää ja yritä uudelleen.",
+    "discover.mix_unreachable": "ListenBrainziin ja MusicBrainziin ei saada yhteyttä tästä verkosta, joten löytömiksiä ei voi koota. Kokeile toista verkkoa tai VPN:ää.",
     "tops.empty": "Spotifylla ei ole vielä tarpeeksi kuuntelutietoja tältä ajanjaksolta.",
     "stats.empty": "Tältä ajanjaksolta ei ole vielä mitään. Sonora laskee kappaleen, kun se on todella kuunneltu.",
     "stats.log_disabled": "Paikallinen kuunteluhistoria on poistettu käytöstä asetuksissa.",

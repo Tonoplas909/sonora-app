@@ -878,7 +878,7 @@ public sealed class MainViewModel : ObservableObject
         {
             ErrorLog.Write("The discovery mix found nothing", _mix.Diagnosis);
             StopDiscoveryMix();
-            ReportError(Loc.T("discover.mix_empty"));
+            ReportError(Loc.T(_mix.ServiceUnreachable ? "discover.mix_unreachable" : "discover.mix_empty"));
             return;
         }
 

@@ -498,6 +498,7 @@
     "discover.mix_name": "Discovery mix",
     "discover.mix_building": "Building your discovery mix…",
     "discover.mix_empty": "Couldn't find anything new yet. Listen to a few more tracks and try again.",
+    "discover.mix_unreachable": "ListenBrainz and MusicBrainz can't be reached from this network, so the discovery mix can't be built. Try another network or a VPN.",
     "tops.empty": "Spotify does not have enough listening data for this period yet.",
     "stats.empty": "Nothing yet for this period. Sonora records a track once it has really been listened to.",
     "stats.log_disabled": "The local listening history is turned off in the settings.",

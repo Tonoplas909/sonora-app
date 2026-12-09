@@ -9,6 +9,7 @@ using Windows.Media.Playback;
 using Windows.Storage;
 using Windows.Storage.Streams;
 using WinMediaPlayer = Windows.Media.Playback.MediaPlayer;
+using Sonora.Appearance.Features;
 using Sonora.Appearance.Localization;
 
 namespace Sonora.Services;
@@ -101,7 +102,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
     public PlayerService(Dispatcher ui)
     {
         _ui = ui;
-        _mp = new WinMediaPlayer { AutoPlay = false, AudioCategory = MediaPlayerAudioCategory.Media, Volume = 0.7 };
+        _mp = new WinMediaPlayer { AutoPlay = false, AudioCategory = MediaPlayerAudioCategory.Media, Volume = VolumeCurve.Gain(70) }; // 70 is the slider's default, see _volume
 
         // Sonora drives the Windows media controls itself rather than letting MediaPlayer do it: the automatic
         // integration only knows about MediaPlayer's own source, so the overlay and the media keys stayed dead
@@ -335,7 +336,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
         {
             value = Math.Clamp(value, 0, 100);
             if (!Set(ref _volume, value)) return;
-            _mp.Volume = value / 100.0;
+            _mp.Volume = VolumeCurve.Gain(value);
             if (value > 0 && _muted) { _muted = false; _mp.IsMuted = false; OnPropertyChanged(nameof(IsMuted)); }
             OnPropertyChanged(nameof(VolumeGlyph));
             PushSpotifyVolume();

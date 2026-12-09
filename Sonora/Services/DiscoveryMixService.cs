@@ -27,6 +27,9 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
     /// <summary>What each source found, or why it found nothing, for the last batch: written to the error log when a mix comes up empty.</summary>
     public string Diagnosis => string.Join(Environment.NewLine, _notes);
 
+    /// <summary>True when ListenBrainz or MusicBrainz could not be reached during the last batch, so an empty batch is not "nothing new" but a network problem.</summary>
+    public bool ServiceUnreachable { get; private set; }
+
     /// <summary>Starts a new mix: what was offered before may be offered again.</summary>
     public void Reset()
     {
@@ -44,6 +47,7 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
     public async Task<List<Track>> NextBatchAsync(string? listenBrainzUser, CancellationToken ct)
     {
         _notes.Clear();
+        ServiceUnreachable = false;
         var sources = new List<Func<Task<List<Track>>>>();
         if (string.IsNullOrWhiteSpace(listenBrainzUser)) _notes.Add("No ListenBrainz account is set: only similar artists are used.");
         else sources.Add(() => FromRecommendationsAsync(listenBrainzUser, ct));
@@ -70,6 +74,7 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
         {
             _recommendationsFetchedUtc = DateTime.UtcNow;
             var fetched = await discovery.RecommendedRecordingsAsync(user, 100, ct);
+            ServiceUnreachable |= discovery.Unreachable;
             _notes.Add($"ListenBrainz recommendations: {fetched.Count}{Because()}");
             foreach (var recording in fetched) _recommended.Enqueue(recording);
         }
@@ -110,6 +115,7 @@ public sealed class DiscoveryMixService(DiscoveryService discovery, SpotifyAccou
         {
             var seed = seeds[_seedCursor++ % seeds.Count]; // each batch starts from another of the artists they play most
             var similars = await discovery.SimilarArtistsAsync(seed.Name, ct);
+            ServiceUnreachable |= discovery.Unreachable;
             var unknown = similars.Where(s => !known.Contains(s.Name)).ToList();
             var before = found.Count;
             int searched = 0, matched = 0;

@@ -498,6 +498,7 @@
     "discover.mix_name": "Opdagelsesmix",
     "discover.mix_building": "Sammensætter dit opdagelsesmix…",
     "discover.mix_empty": "Intet nyt fundet endnu. Lyt til nogle flere numre, og prøv igen.",
+    "discover.mix_unreachable": "ListenBrainz og MusicBrainz kan ikke nås fra dette netværk, så opdagelsesmixet kan ikke sammensættes. Prøv et andet netværk eller en VPN.",
     "tops.empty": "Spotify har endnu ikke nok lyttedata til denne periode.",
     "stats.empty": "Endnu intet i denne periode. Sonora tæller en sang, når den rent faktisk er blevet lyttet til.",
     "stats.log_disabled": "Den lokale lyttehistorik er slået fra i indstillingerne.",

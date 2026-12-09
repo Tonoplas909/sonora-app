@@ -27,6 +27,9 @@ public sealed class DiscoveryService
     /// <summary>Why the last lookup came back empty, for the error log: a failure or a plain "nothing", whichever it was.</summary>
     public string? LastProblem { get; private set; }
 
+    /// <summary>True when the last lookup never got an answer at all (the network, a firewall or the service itself refused the connection), as opposed to an answer that held nothing.</summary>
+    public bool Unreachable { get; private set; }
+
     readonly Dictionary<string, string?> _mbids = new(StringComparer.CurrentCultureIgnoreCase);
     readonly SemaphoreSlim _oneAtATime = new(1, 1);
     DateTime _lastMusicBrainzCall = DateTime.MinValue;
@@ -45,6 +48,7 @@ public sealed class DiscoveryService
     public async Task<List<SimilarArtist>> SimilarArtistsAsync(string artistName, CancellationToken ct = default)
     {
         LastProblem = null;
+        Unreachable = false;
         if (string.IsNullOrWhiteSpace(artistName)) return [];
         var mbid = await ResolveMbidAsync(artistName, ct);
         if (mbid == null) { LastProblem ??= "MusicBrainz gave no confident match for the artist, or was busy"; return []; }
@@ -70,6 +74,7 @@ public sealed class DiscoveryService
         catch (Exception ex)
         {
             LastProblem = $"{ex.GetType().Name}: {ex.Message}";
+            Unreachable = ex is HttpRequestException { StatusCode: null };
             return [];
         }
     }
@@ -83,6 +88,7 @@ public sealed class DiscoveryService
     public async Task<List<LbRecording>> RecommendedRecordingsAsync(string listenBrainzUser, int count, CancellationToken ct = default)
     {
         LastProblem = null;
+        Unreachable = false;
         if (string.IsNullOrWhiteSpace(listenBrainzUser)) return [];
         try
         {
@@ -104,6 +110,7 @@ public sealed class DiscoveryService
         catch (Exception ex)
         {
             LastProblem = $"{ex.GetType().Name}: {ex.Message}";
+            Unreachable = ex is HttpRequestException { StatusCode: null };
             return [];
         }
     }
@@ -156,6 +163,7 @@ public sealed class DiscoveryService
         catch (Exception ex)
         {
             LastProblem = $"MusicBrainz unreachable: {ex.GetType().Name}: {ex.Message}";
+            Unreachable = ex is HttpRequestException { StatusCode: null };
             return null; // unreachable rather than absent: nothing worth remembering
         }
         finally
