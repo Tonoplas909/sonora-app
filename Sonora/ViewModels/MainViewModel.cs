@@ -201,7 +201,7 @@ public sealed class MainViewModel : ObservableObject
         RescanCommand = new RelayCommand(() => _ = RescanAsync());
 
         SpotifyLoginCommand = new RelayCommand(() => _ = SpotifyLoginAsync(), () => !Spotify.IsBusy);
-        SpotifyLogoutCommand = new RelayCommand(SpotifyLogout);
+        SpotifyLogoutCommand = new RelayCommand(() => _ = SpotifyLogoutAsync());
         UseLocalFilesOnlyCommand = new RelayCommand(UseLocalFilesOnly);
         SpotifyRefreshCommand = new RelayCommand(() => _ = Guard(Spotify.LoadLibraryAsync()));
         OpenDeveloperDashboardCommand = new RelayCommand(() => OpenUrl("https://developer.spotify.com/dashboard"));
@@ -832,7 +832,7 @@ public sealed class MainViewModel : ObservableObject
             AtUtc = DateTime.UtcNow,
             Key = t.Uri ?? t.Path,
             Title = t.Title,
-            Artist = t.PrimaryArtist,
+            Artist = t.Artist,
             Album = t.Album,
             Seconds = Math.Min(playedSeconds, t.DurationSec > 0 ? t.DurationSec : playedSeconds),
         };
@@ -901,8 +901,10 @@ public sealed class MainViewModel : ObservableObject
     void AdvanceDiscoveryMix(Track t)
     {
         if (_mixCts == null || _mixContext.Length == 0) return;
-        if (Player.ContextName != _mixContext) { StopDiscoveryMix(); return; } // something else is playing now: the mix is over
-        if (t.Uri != null && _mixPlayed.Add(t.Uri) && _mixTracks.Count - _mixPlayed.Count < MixRefillBelow) _ = RefillDiscoveryMixAsync();
+        // A refilled track is queued on Spotify, so it starts outside Sonora's own list and the context name no longer
+        // says "mix": what tells that the mix is still playing is that the track is one of its own.
+        if (t.Uri is not { } uri || !_mixTracks.Contains(uri)) { StopDiscoveryMix(); return; } // something else is playing: the mix is over
+        if (_mixPlayed.Add(uri) && _mixTracks.Count - _mixPlayed.Count < MixRefillBelow) _ = RefillDiscoveryMixAsync();
     }
 
     async Task RefillDiscoveryMixAsync()
@@ -984,9 +986,10 @@ public sealed class MainViewModel : ObservableObject
         UpdateLoginGate(); // an expired/revoked session signs out and brings the gate back
     }
 
-    void SpotifyLogout()
+    async Task SpotifyLogoutAsync()
     {
-        if (Player.IsPlaying) Player.Toggle(); // pause while the token is still valid
+        StopDiscoveryMix();
+        await Player.ForgetSpotifyAsync(); // pauses while the token is still valid, then empties what came from Spotify
         Spotify.Logout();
         CurrentPage = new HomePage(this);
         UpdateLoginGate();
@@ -1650,7 +1653,7 @@ public sealed class MainViewModel : ObservableObject
     void StopForSleep()
     {
         _sleepTimer.Stop();
-        if (Player.IsPlaying) Player.Toggle();
+        Player.Pause();
         NotifySleep();
         ReportError(Loc.T("sleep.paused"));
     }

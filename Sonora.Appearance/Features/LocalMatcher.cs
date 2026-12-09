@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Sonora.Appearance.Features;
 
 /// <summary>What identifies a piece of music when no file path or Spotify id is shared: its title, artist and length.</summary>
@@ -40,10 +42,15 @@ public sealed class LocalMatcher<T>
         return best is { } b ? b.Item : default;
     }
 
-    /// <summary>An unknown artist on either side matches; otherwise the names must overlap ("A, B" against "A").</summary>
+    static readonly Regex ArtistSeparators = new(@"\s*(?:,|;|&|/|\+|\b(?:feat|ft|featuring|with|and|x)\b\.?)\s*",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>An unknown artist on either side matches; otherwise the two must share a whole artist name ("A, B" against "A", never "A" against "Abba").</summary>
     static bool SameArtist(string wanted, string candidate)
     {
         if (wanted.Length == 0 || candidate.Length == 0) return true;
-        return wanted.Contains(candidate, StringComparison.Ordinal) || candidate.Contains(wanted, StringComparison.Ordinal);
+        if (wanted == candidate) return true;
+        var names = ArtistSeparators.Split(wanted).Where(n => n.Length > 0).ToHashSet(StringComparer.Ordinal);
+        return ArtistSeparators.Split(candidate).Any(n => n.Length > 0 && names.Contains(n));
     }
 }

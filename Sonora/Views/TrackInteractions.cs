@@ -83,7 +83,7 @@ public static class TrackInteractions
         if (list?.DataContext is TracksPage { Playlist: { } pl })
             Add(menu, Loc.T("menu.remove_from_playlist"), "", () =>
             {
-                foreach (var r in selected.OrderByDescending(r => r.Number)) vm.RemoveFromPlaylist(pl, r.Number - 1);
+                foreach (var r in selected.OrderByDescending(r => r.Source)) vm.RemoveFromPlaylist(pl, r.Source);
             });
 
         menu.Items.Add(new Separator());

@@ -566,6 +566,20 @@ public sealed class PlayerService : ObservableObject, IDisposable
         else { _wantPlay = true; _mp.Play(); }
     }
 
+    bool _pauseRequested;
+
+    /// <summary>
+    /// Pauses for good, even when a track is still loading: a pause asked while <see cref="TrackStarted"/> is being raised
+    /// (the sleep timer's "end of this track") keeps the load that follows from starting playback.
+    /// </summary>
+    public void Pause()
+    {
+        _pauseRequested = true;
+        _wantPlay = false;
+        if (_spotifyMode && _spotify != null) { if (IsPlaying) Toggle(); return; }
+        _mp.Pause();
+    }
+
     public void Next()
     {
         if (_spotifyMode && !_mixed && _spotify != null) { _ = Run(SpotifyStepAsync(next: true)); return; }
@@ -744,6 +758,40 @@ public sealed class PlayerService : ObservableObject, IDisposable
         RemoteDeviceName = "";
         if (_spotify != null && IsPlaying) _ = Run(_spotify.PauseAsync());
         IsPlaying = false;
+    }
+
+    /// <summary>
+    /// The Spotify account was removed: nothing that came from it may stay in the player or keep calling Spotify. Pauses
+    /// first, while the token still works, then empties the player. A player on local files is left alone.
+    /// </summary>
+    public async Task ForgetSpotifyAsync()
+    {
+        if (!_spotifyMode && !_mixed && _current is not { IsSpotify: true }) return;
+        if (_spotify != null && _spotifyMode && IsPlaying)
+        {
+            try { await _spotify.PauseAsync(); }
+            catch { /* best effort: a device that is gone has nothing to pause */ }
+        }
+
+        FinishCurrent();
+        _loadToken++; // drop any load still in flight
+        _wantPlay = false;
+        _mp.Pause();
+        IsPlaying = false;
+        LeaveSpotifyMode();
+        _mixed = false;
+        _resume = null;
+        _context = [];
+        _order = [];
+        _pos = -1;
+        _userQueue.Clear();
+        Upcoming.Clear();
+        SetContextUri(null);
+        ContextName = "";
+        _position = _posBase = 0;
+        NotifyPosition();
+        Current = null;
+        DurationSec = 0;
     }
 
     /// <summary>Tells the listening log how far the track leaving the player got.</summary>
@@ -943,7 +991,9 @@ public sealed class PlayerService : ObservableObject, IDisposable
         Current = t;
         DurationSec = t.DurationSec;
         RefreshUpcoming();
+        _pauseRequested = false;
         TrackStarted?.Invoke(t);
+        if (_pauseRequested) play = false; // a listener asked to pause as this track started: show it, do not start it
 
         if (t.IsSpotify)
         {

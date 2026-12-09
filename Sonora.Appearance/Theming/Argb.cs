@@ -9,7 +9,7 @@ public readonly record struct Argb(byte A, byte R, byte G, byte B)
     {
         c = default;
         if (s is null || s.Length is not (7 or 9) || s[0] != '#') return false;
-        if (!uint.TryParse(s.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v)) return false;
+        if (!uint.TryParse(s.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var v)) return false;
         c = s.Length == 7
             ? new Argb(255, (byte)(v >> 16), (byte)(v >> 8), (byte)v)
             : new Argb((byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v);

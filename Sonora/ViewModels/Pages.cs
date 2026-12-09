@@ -327,7 +327,7 @@ public sealed class TracksPage : PageViewModel
         var shown = ListQuery.Apply(Enumerable.Range(0, _all.Count).ToList(), _filter, _sort.Key, _sortDescending,
             i => _all[i].Title, i => _all[i].Artist, i => _all[i].Album, i => _all[i].DurationSec,
             i => _added != null && i < _added.Count ? _added[i] : i);
-        Rows = shown.Select((i, n) => new TrackRow(n + 1, _all[i])).ToList();
+        Rows = shown.Select((i, n) => new TrackRow(n + 1, _all[i], i)).ToList();
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(EmptyText));
     }
