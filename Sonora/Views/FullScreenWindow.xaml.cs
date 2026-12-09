@@ -138,6 +138,12 @@ public partial class FullScreenWindow : Window
             case Key.Left:
                 vm.Player.Previous();
                 break;
+            case Key.Up:
+                vm.Player.Volume += 5;
+                break;
+            case Key.Down:
+                vm.Player.Volume -= 5;
+                break;
             default:
                 return;
         }

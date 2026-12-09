@@ -98,7 +98,8 @@
                     <TextBlock Grid.Column="2" Text="{Binding Player.DurationText}" Foreground="{DynamicResource Brush.TextSecondary}"
                                FontFamily="{DynamicResource Font.Numbers}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0,0,0" />
                 </Grid>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+                <Grid Margin="0,20,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <Button Style="{DynamicResource IconButton}" Content="&#xE8B1;" FontSize="20" Width="48" Height="48"
                             Command="{Binding ToggleShuffleCommand}" ToolTip="{loc:T common.shuffle}" />
                     <Button Style="{DynamicResource IconButton}" Content="&#xE892;" FontSize="22" Width="48" Height="48" Margin="12,0,0,0"
@@ -109,6 +110,14 @@
                     <Button Style="{DynamicResource IconButton}" Content="{Binding Player.RepeatGlyph}" FontSize="20" Width="48" Height="48"
                             Command="{Binding CycleRepeatCommand}" ToolTip="{loc:T common.repeat}" />
                 </StackPanel>
+                <!-- Volume, at the right of the transport: the same level as the player bar, with the same mute. -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Style="{DynamicResource IconButton}" Content="{Binding Player.VolumeGlyph}" FontSize="20" Width="48" Height="48"
+                            Command="{Binding ToggleMuteCommand}" ToolTip="{loc:T player.mute}" />
+                    <Slider Style="{DynamicResource ThinSlider}" Width="180" Minimum="0" Maximum="100" v:WheelStep.Step="5"
+                            Value="{Binding Player.Volume, Mode=TwoWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                </StackPanel>
+                </Grid>
             </StackPanel>
         </Grid>
     </Grid>
