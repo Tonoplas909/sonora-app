@@ -200,10 +200,13 @@
         </DataTemplate>
 
         <DataTemplate x:Key="RemoteNote">
-            <TextBlock Foreground="{DynamicResource Brush.Accent}" FontSize="{DynamicResource Size.Text.Small}" TextTrimming="CharacterEllipsis"
-                       Visibility="{Binding Player.IsRemote, Converter={StaticResource BoolToVis}}">
-                <Run Text="{loc:T player.playing_on}" /><Run Text=" " /><Run Text="{Binding Player.RemoteDeviceName, Mode=OneWay}" FontWeight="SemiBold" />
-            </TextBlock>
+            <DockPanel Visibility="{Binding Player.IsRemote, Converter={StaticResource BoolToVis}}">
+                <Button DockPanel.Dock="Right" Style="{StaticResource LinkText}" Content="{loc:T player.play_here}" Command="{Binding PlayHereCommand}"
+                        FontSize="{DynamicResource Size.Text.Small}" Margin="12,0,0,0" ToolTip="{loc:T player.play_here_tip}" />
+                <TextBlock Foreground="{DynamicResource Brush.Accent}" FontSize="{DynamicResource Size.Text.Small}" TextTrimming="CharacterEllipsis">
+                    <Run Text="{loc:T player.playing_on}" /><Run Text=" " /><Run Text="{Binding Player.RemoteDeviceName, Mode=OneWay}" FontWeight="SemiBold" />
+                </TextBlock>
+            </DockPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="NothingPlaying">
@@ -265,6 +268,9 @@
                            TextTrimming="CharacterEllipsis" Visibility="{Binding Player.IsRemote, Converter={StaticResource BoolToVis}}">
                     <Run Text="{loc:T player.playing_on}" /><Run Text=" " /><Run Text="{Binding Player.RemoteDeviceName, Mode=OneWay}" FontWeight="SemiBold" />
                 </TextBlock>
+                <Button v:Adaptive.Priority="1" Style="{StaticResource LinkText}" Content="{loc:T player.play_here}" Command="{Binding PlayHereCommand}"
+                        FontSize="{DynamicResource Size.Text.Small}" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{loc:T player.play_here_tip}"
+                        Visibility="{Binding Player.IsRemote, Converter={StaticResource BoolToVis}}" />
                 <Button v:Adaptive.Priority="3" Style="{DynamicResource IconButton}" Content="&#xE7F4;" ToolTip="{loc:T player.spotify_connect_devices}" Click="Devices_Click"
                         Visibility="{Binding Spotify.IsConnected, Converter={StaticResource BoolToVis}}" />
                 <Button v:Adaptive.Priority="2" Style="{StaticResource MiniPlayerButton}" Click="MiniPlayer_Click" />

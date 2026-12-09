@@ -306,7 +306,14 @@ public sealed class SpotifyEngine(SpotifyApi api, SpotifyAuth auth, SpotifyCatal
     public async Task TransferAsync(string deviceId, bool play)
     {
         if (deviceId == DeviceId) Post(new { cmd = "activate" });
-        await api.SendAsync(HttpMethod.Put, "me/player", new { device_ids = new[] { deviceId }, play });
+        var body = new { device_ids = new[] { deviceId }, play };
+        try { await api.SendAsync(HttpMethod.Put, "me/player", body); }
+        catch (SpotifyException ex) when (ex.Status == 404 && deviceId == DeviceId)
+        {
+            // Sonora's own device was activated a moment ago and the backend may not list it yet: once more.
+            await Task.Delay(800);
+            await api.SendAsync(HttpMethod.Put, "me/player", body);
+        }
         TargetDeviceId = deviceId;
         if (deviceId == DeviceId) TargetDeviceName = "Sonora";
     }

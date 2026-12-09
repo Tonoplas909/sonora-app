@@ -189,6 +189,7 @@ public sealed class MainViewModel : ObservableObject
         ToggleShuffleCommand = new RelayCommand(() => { Player.Shuffle = !Player.Shuffle; ScheduleSave(); });
         CycleRepeatCommand = new RelayCommand(() => { Player.CycleRepeat(); ScheduleSave(); });
         ToggleMuteCommand = new RelayCommand(() => Player.IsMuted = !Player.IsMuted);
+        PlayHereCommand = new RelayCommand(() => _ = PlayHereAsync());
         ToggleQueueCommand = new RelayCommand(() => Layout.Toggle(Sonora.Appearance.Layout.PanelIds.Queue));
         ToggleLyricsCommand = new RelayCommand(() => Layout.Toggle(Sonora.Appearance.Layout.PanelIds.Lyrics));
         ToggleLikeCommand = new RelayCommand(p => { if (p is Track t) ToggleLike(t); });
@@ -240,6 +241,7 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ToggleShuffleCommand { get; }
     public ICommand CycleRepeatCommand { get; }
     public ICommand ToggleMuteCommand { get; }
+    public ICommand PlayHereCommand { get; }
     public ICommand ToggleQueueCommand { get; }
     public ICommand ToggleLyricsCommand { get; }
     public ICommand ToggleLikeCommand { get; }
@@ -1692,6 +1694,13 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public Task<List<SpotifyDevice>> GetDevicesAsync() => Spotify.Engine.GetDevicesAsync();
+
+    /// <summary>Brings the music playing on another Spotify device (phone, speaker, official app) to this PC, at the same place.</summary>
+    async Task PlayHereAsync()
+    {
+        if (Spotify.Engine.DeviceId is not { } id) { ReportError(Loc.T("player.play_here_unavailable")); return; }
+        await TransferToAsync(new SpotifyDevice(id, "Sonora", "Computer", false));
+    }
 
     public async Task TransferToAsync(SpotifyDevice device)
     {
