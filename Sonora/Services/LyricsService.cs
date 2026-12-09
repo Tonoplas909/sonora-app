@@ -36,31 +36,30 @@ public sealed class LyricsService
         var key = $"{artist}{track.Title}{track.Album}{(int)Math.Round(track.DurationSec)}".ToLowerInvariant();
         if (_cache.TryGetValue(key, out var cached)) return cached;
 
-        var result = await FetchAsync(track, artist, ct);
+        LyricsResult? result;
+        try { result = await FetchAsync(track, artist, ct); }
+        catch (OperationCanceledException) { throw; }
+        catch { return null; } // best effort, and not remembered: LRCLIB being down or busy is not "no lyrics", so the next request tries again
         _cache[key] = result;
         return result;
     }
 
+    /// <summary>The lyrics, or null when LRCLIB has none for this recording. Throws when LRCLIB could not give an answer.</summary>
     async Task<LyricsResult?> FetchAsync(Track track, string artist, CancellationToken ct)
     {
-        try
-        {
-            var exact = await GetJsonAsync("get?" + Query(track, artist, exact: true), ct);
-            if (exact.HasValue && exact.Value.ValueKind == JsonValueKind.Object) return Map(exact.Value);
+        var exact = await GetJsonAsync("get?" + Query(track, artist, exact: true), ct);
+        if (exact.HasValue && exact.Value.ValueKind == JsonValueKind.Object) return Map(exact.Value);
 
-            var found = await GetJsonAsync("search?" + Query(track, artist, exact: false), ct);
-            if (!found.HasValue || found.Value.ValueKind != JsonValueKind.Array) return null;
+        var found = await GetJsonAsync("search?" + Query(track, artist, exact: false), ct);
+        if (!found.HasValue || found.Value.ValueKind != JsonValueKind.Array) return null;
 
-            // The search is loose: keep only an entry for the same recording (same title, overlapping artist, length
-            // within a few seconds). A remix, a live take or a mashup sharing the title would show lyrics that do not
-            // follow the music, and no lyrics beats wrong ones (issue #11).
-            var matcher = new LocalMatcher<JsonElement>(found.Value.EnumerateArray(),
-                e => new TrackKey(Str(e, "trackName") ?? "", Str(e, "artistName") ?? "", Num(e, "duration")));
-            var best = matcher.Find(new TrackKey(track.Title, artist, track.DurationSec));
-            return best.ValueKind == JsonValueKind.Object ? Map(best) : null;
-        }
-        catch (OperationCanceledException) { throw; }
-        catch { return null; } // best effort: a failed lookup just means "no lyrics", never a crash
+        // The search is loose: keep only an entry for the same recording (same title, overlapping artist, length
+        // within a few seconds). A remix, a live take or a mashup sharing the title would show lyrics that do not
+        // follow the music, and no lyrics beats wrong ones (issue #11).
+        var matcher = new LocalMatcher<JsonElement>(found.Value.EnumerateArray(),
+            e => new TrackKey(Str(e, "trackName") ?? "", Str(e, "artistName") ?? "", Num(e, "duration")));
+        var best = matcher.Find(new TrackKey(track.Title, artist, track.DurationSec));
+        return best.ValueKind == JsonValueKind.Object ? Map(best) : null;
     }
 
     async Task<LyricsResult?> GetByIdAsync(long id, CancellationToken ct)
@@ -93,10 +92,12 @@ public sealed class LyricsService
         return list;
     }
 
+    /// <summary>The answer, null for 404 (LRCLIB knows nothing about it), and an exception for any other failure.</summary>
     async Task<JsonElement?> GetJsonAsync(string query, CancellationToken ct)
     {
         using var res = await Http.GetAsync(Base + query, ct);
-        if (!res.IsSuccessStatusCode) return null;
+        if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        res.EnsureSuccessStatusCode();
         var text = await res.Content.ReadAsStringAsync(ct);
         using var doc = JsonDocument.Parse(text);
         return doc.RootElement.Clone();

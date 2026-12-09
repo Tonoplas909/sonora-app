@@ -11,7 +11,9 @@ public static class ListQuery
     /// <summary>Lower-case, accent-free form used for matching.</summary>
     public static string Fold(string? s)
     {
-        var d = (s ?? "").Normalize(NormalizationForm.FormD);
+        string d;
+        try { d = (s ?? "").Normalize(NormalizationForm.FormD); }
+        catch (ArgumentException) { return (s ?? "").ToLowerInvariant(); } // a lone surrogate from a damaged tag
         var sb = new StringBuilder(d.Length);
         foreach (var c in d)
             if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)

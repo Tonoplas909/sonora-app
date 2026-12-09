@@ -24,6 +24,8 @@ public sealed class ThemeCatalog(string userDirectory)
     readonly List<ThemeDefinition> _builtIn = [];
     readonly List<ThemeDefinition> _user = [];
     readonly List<string> _errors = [];
+    /// <summary>The file each user theme was read from or last written to, so an edit or a delete reaches that very file.</summary>
+    readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
 
     public IReadOnlyList<ThemeDefinition> Themes =>
         [.. _builtIn, .. _user.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
@@ -53,6 +55,7 @@ public sealed class ThemeCatalog(string userDirectory)
         _builtIn.Clear();
         _user.Clear();
         _errors.Clear();
+        _files.Clear();
 
         var baseTheme = BuiltInDefault();
         foreach (var id in BuiltInIds)
@@ -77,6 +80,7 @@ public sealed class ThemeCatalog(string userDirectory)
                 if (_user.Any(u => u.Id == t.Id)) { _errors.Add(Loc.T("theme.error_duplicate_id", name, t.Id)); continue; }
                 t.BuiltIn = false;
                 _user.Add(t);
+                _files[t.Id] = Path.GetFullPath(file);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -153,7 +157,9 @@ public sealed class ThemeCatalog(string userDirectory)
             _user.Add(t);
         }
         Directory.CreateDirectory(userDirectory);
-        File.WriteAllText(PathOf(t.Id), t.ToJson());
+        var path = PathOf(t.Id);
+        File.WriteAllText(path, t.ToJson());
+        _files[t.Id] = path;
     }
 
     public void Rename(string id, string name)
@@ -168,7 +174,9 @@ public sealed class ThemeCatalog(string userDirectory)
     {
         EnsureEditable(id);
         _user.RemoveAll(u => u.Id == id);
-        if (File.Exists(PathOf(id))) File.Delete(PathOf(id));
+        var path = PathOf(id);
+        if (File.Exists(path)) File.Delete(path);
+        _files.Remove(id);
     }
 
     public void Export(string id, string path) => File.WriteAllText(path, Get(id).ToJson());
@@ -195,13 +203,19 @@ public sealed class ThemeCatalog(string userDirectory)
         if (BuiltInIds.Contains(id)) throw new InvalidOperationException(Loc.T("theme.error_builtin_readonly"));
     }
 
-    /// <summary>File of a theme, guaranteed to stay inside the themes folder whatever the id contains.</summary>
+    /// <summary>
+    /// File of a theme, guaranteed to stay inside the themes folder whatever the id contains: the file it was loaded
+    /// from, or else <c>&lt;id&gt;.json</c> (never one that already belongs to another theme).
+    /// </summary>
     string PathOf(string id)
     {
+        if (_files.TryGetValue(id, out var known)) return known;
         var dir = Path.GetFullPath(userDirectory);
-        var path = Path.GetFullPath(Path.Combine(dir, Slug(id) + ".json"));
+        string Candidate(int n) => Path.GetFullPath(Path.Combine(dir, Slug(id) + (n == 0 ? "" : "-" + n) + ".json"));
+        var path = Candidate(0);
         if (!path.StartsWith(dir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(Loc.T("theme.error_invalid_id"));
+        for (int n = 1; _files.Values.Contains(path, StringComparer.OrdinalIgnoreCase); n++) path = Candidate(n);
         return path;
     }
 

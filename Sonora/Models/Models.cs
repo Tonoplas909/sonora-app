@@ -79,8 +79,8 @@ public sealed class Track : ObservableObject
     [JsonIgnore] public bool IsLiked { get => _isLiked; set => Set(ref _isLiked, value); }
 }
 
-/// <summary>A numbered row in a track list (allows duplicates inside playlists).</summary>
-public sealed record TrackRow(int Number, Track Track);
+/// <summary>A numbered row in a track list (allows duplicates inside playlists). <paramref name="Source"/> is the track's position in the underlying list when that differs from the displayed <paramref name="Number"/> (a filtered or sorted playlist), -1 when unknown.</summary>
+public sealed record TrackRow(int Number, Track Track, int Source = -1);
 
 /// <summary>
 /// The entries of a track list, with when each one was added (ticks, in the same order as the tracks) when the

@@ -126,8 +126,8 @@ public static class TrackDragDrop
         if (!TargetPlaylist(sender, e)) return;
         if (drag.Rows.Count != 1) return; // one at a time: Spotify moves a contiguous range only
 
-        var from = drag.Rows[0].Number - 1;
-        var to = target.Number - 1;
+        var from = drag.Rows[0].Source;
+        var to = target.Source;
         if (from == to) return;
 
         switch ((item.DataContext, ItemsControl.ItemsControlFromItemContainer(item) as ListBox))
@@ -147,6 +147,7 @@ public static class TrackDragDrop
         if (sender is not ListBoxItem item) return false;
         if (ItemsControl.ItemsControlFromItemContainer(item) is not ListBox { DataContext: TracksPage page }) return false;
         if (Payload(e)?.From != page) return false; // reordering only within the same list
+        if (page.IsFiltered || page.IsSorted) return false; // what is shown is no longer the playlist's own order
         return page.Playlist != null
                || (page.SpotifyPlaylist is { } sp && sp.OwnerId == Vm.Spotify.UserId);
     }
