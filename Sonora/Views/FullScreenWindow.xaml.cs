@@ -120,9 +120,23 @@ public partial class FullScreenWindow : Window
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var vm = (MainViewModel)DataContext;
-        switch (e.Key)
+        var key = PlayerKeys.KeyOf(e);
+        var action = vm.State.Features.Shortcuts.ActionFor(PlayerKeys.Gesture(key));
+        e.Handled = true;
+        if (key == Key.Escape || action == "fullScreen") { Close(); return; }
+        if (action == "miniPlayer" && _main is { } main)
         {
-            case Key.Escape:
+            Close(); // brings the main window back, which the mini player then hides
+            MiniPlayerWindow.Toggle(vm, main);
+            return;
+        }
+        if (PlayerKeys.Run(vm, action, e.IsRepeat)) return;
+
+        // The plain keys of this view, for whatever the user has not bound to something else.
+        e.Handled = false;
+        if (action != null || Keyboard.Modifiers != ModifierKeys.None) return;
+        switch (key)
+        {
             case Key.F11:
                 Close();
                 break;

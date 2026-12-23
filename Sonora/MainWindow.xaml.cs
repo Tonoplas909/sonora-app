@@ -366,7 +366,7 @@ public partial class MainWindow : Window
     {
         if (_vm.ShowLoginGate) return; // the sign-in screen blocks the player until connected
         bool inText = Keyboard.FocusedElement is TextBox;
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var key = PlayerKeys.KeyOf(e);
 
         // While the settings page waits for a combination, every key belongs to it.
         if (_vm.IsCapturingShortcut)
@@ -374,13 +374,7 @@ public partial class MainWindow : Window
             if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
                 or Key.System or Key.LWin or Key.RWin)
                 return; // a modifier on its own is not a shortcut yet
-            var captured = key == Key.Escape
-                ? null
-                : Shortcuts.Build(
-                    Keyboard.Modifiers.HasFlag(ModifierKeys.Control),
-                    Keyboard.Modifiers.HasFlag(ModifierKeys.Alt),
-                    Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
-                    key.ToString());
+            var captured = key == Key.Escape ? null : PlayerKeys.Gesture(key);
             if (_vm.ApplyCapturedShortcut(captured)) e.Handled = true;
             return;
         }
@@ -410,25 +404,14 @@ public partial class MainWindow : Window
     /// <summary>Runs whatever the user has bound this key to, if anything. Returns true when it did.</summary>
     bool RunShortcut(Key key, bool inText, bool repeated)
     {
-        var gesture = Shortcuts.Build(
-            Keyboard.Modifiers.HasFlag(ModifierKeys.Control),
-            Keyboard.Modifiers.HasFlag(ModifierKeys.Alt),
-            Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
-            key.ToString());
+        var gesture = PlayerKeys.Gesture(key);
 
         // What is being typed into comes before the player: letters, Space, moving by word, the clipboard.
         if (inText && Shortcuts.EditsText(gesture)) return false;
 
-        var p = _vm.Player;
-        switch (_vm.State.Features.Shortcuts.ActionFor(gesture))
+        var action = _vm.State.Features.Shortcuts.ActionFor(gesture);
+        switch (action)
         {
-            case "playPause": _vm.TogglePlayCommand.Execute(null); return true;
-            case "next": if (!repeated) p.Next(); return true; // a key held a moment too long is one skip, not several
-            case "previous": if (!repeated) p.Previous(); return true;
-            case "volumeUp": p.Volume += 10; return true;
-            case "volumeDown": p.Volume -= 10; return true;
-            case "shuffle": _vm.ToggleShuffleCommand.Execute(null); return true;
-            case "repeat": _vm.CycleRepeatCommand.Execute(null); return true;
             case "queue": _vm.ToggleQueueCommand.Execute(null); return true;
             case "lyrics": _vm.ToggleLyricsCommand.Execute(null); return true;
             case "search": SearchBox.Focus(); SearchBox.SelectAll(); return true;
@@ -439,7 +422,7 @@ public partial class MainWindow : Window
                 filter.Focus();
                 filter.SelectAll();
                 return true;
-            default: return false;
+            default: return PlayerKeys.Run(_vm, action, repeated);
         }
     }
 
