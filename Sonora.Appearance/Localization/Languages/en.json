@@ -597,6 +597,8 @@
     "update.available": "Version {0} is available.",
     "update.prompt": "Sonora {0} is available.",
     "update.later": "Later",
+    "update.whats_new": "What's new",
+    "update.notes_failed": "The patch notes could not be loaded: {0}",
     "update.check_failed": "Could not check for updates: {0}",
     "update.downloading": "Downloading version {0}…",
     "update.installing": "Installing… Sonora will restart (playback pauses during the restart).",

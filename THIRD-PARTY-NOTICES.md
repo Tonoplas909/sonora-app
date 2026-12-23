@@ -26,7 +26,7 @@ Sonora ships none of their content; it asks them at run time, and only for the f
 |---|---|---|
 | [Spotify Web API](https://developer.spotify.com/documentation/web-api) and [Web Playback SDK](https://developer.spotify.com/documentation/web-playback-sdk) | Your library, search, playback and Spotify Connect | Once you sign in with your own Spotify developer application |
 | [LRCLIB](https://lrclib.net) | Synchronized lyrics | When the lyrics panel is on |
-| [GitHub](https://github.com) (Releases) | Looking for, downloading and installing a new version of Sonora | When Sonora opens (at most once an hour) or when you click the check button in the settings; the automatic check can be switched off. Installing is always your click |
+| [GitHub](https://github.com) (Releases) | Looking for, downloading and installing a new version of Sonora, and showing its patch notes | When Sonora opens (at most once an hour) or when you click the check button in the settings; the automatic check can be switched off. Installing, and reading what an update changes, are always your click |
 | [MusicBrainz](https://musicbrainz.org) and [ListenBrainz](https://listenbrainz.org) | Similar artists; optional scrobbling | Similar artists can be switched off; scrobbling only with a ListenBrainz token |
 
 Please respect each service's terms and rate limits when you use or modify Sonora.

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.Http;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
@@ -35,6 +36,8 @@ public sealed class UpdatesViewModel : ObservableObject
         CheckCommand = new RelayCommand(() => _ = CheckAsync(manual: true), () => !IsBusy);
         InstallCommand = new RelayCommand(() => _ = InstallAsync(), () => HasUpdate && !IsBusy);
         OpenReleasesCommand = new RelayCommand(() => Process.Start(new ProcessStartInfo(IsBeta ? AllReleasesUrl : ReleasesUrl) { UseShellExecute = true }));
+        OpenPatchNotesCommand = new RelayCommand(() => OpenPatchNotes(null));
+        OpenUpdateNotesCommand = new RelayCommand(() => OpenPatchNotes(UpdateVersion));
         DismissPromptCommand = new RelayCommand(() => { _promptDismissed = true; OnPropertyChanged(nameof(ShowPrompt)); });
     }
 
@@ -42,6 +45,8 @@ public sealed class UpdatesViewModel : ObservableObject
     public ICommand InstallCommand { get; }
     public ICommand OpenReleasesCommand { get; }
     public ICommand DismissPromptCommand { get; }
+    public ICommand OpenPatchNotesCommand { get; }
+    public ICommand OpenUpdateNotesCommand { get; }
 
     /// <summary>True when Sonora was installed by its installer, the only case where it can replace itself.</summary>
     public bool IsInstalled => _manager.IsInstalled;
@@ -182,6 +187,34 @@ public sealed class UpdatesViewModel : ObservableObject
 
     int _progress;
     public int Progress { get => _progress; private set => Set(ref _progress, value); }
+
+    // ---------------- patch notes ----------------
+
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 1 << 20 };
+
+    void OpenPatchNotes(string? update)
+    {
+        // The card stays over the page it opens: a second click only tries again if the notes could not be read.
+        if (_main.CurrentPage is PatchNotesPage open && open.Update == update)
+        {
+            if (open.HasFailed) _ = open.LoadAsync();
+            return;
+        }
+        var page = new PatchNotesPage(_main, update);
+        _main.Navigate(page);
+        _ = page.LoadAsync();
+    }
+
+    /// <summary>The notes of the version running (null), or what going to <paramref name="update"/> changes. Throws when GitHub cannot be read.</summary>
+    public async Task<IReadOnlyList<PatchNotesVersion>> ReadPatchNotesAsync(string? update)
+    {
+        var bundled = PatchNotes.Bundled();
+        var own = PatchNotes.Parse(bundled, CurrentVersion);
+        if (update == null) return own;
+        // Going back to an older version (from a beta to stable): this copy already knows it.
+        if (own.Any(v => v.Version == update)) return PatchNotes.Between(bundled, CurrentVersion, update);
+        return PatchNotes.Between(await Http.GetStringAsync(PatchNotes.Url(update)), CurrentVersion, update);
+    }
 
     // ---------------- checking ----------------
 

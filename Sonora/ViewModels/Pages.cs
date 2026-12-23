@@ -1096,3 +1096,41 @@ public sealed class SettingsPage(MainViewModel main) : PageViewModel(main)
 {
     public override string Title => Loc.T("common.settings");
 }
+
+/// <summary>
+/// The patch notes. Without <paramref name="update"/>, those of the version running, which come with Sonora. With it, what
+/// installing that version would change, read from GitHub because this copy was made before it.
+/// </summary>
+public sealed class PatchNotesPage(MainViewModel main, string? update = null) : PageViewModel(main)
+{
+    public override string Title => Loc.T("update.whats_new");
+    public string? Update { get; } = update;
+    public string Subtitle => Update != null ? Loc.T("update.prompt", Update) : Main.Updates.VersionLine;
+
+    IReadOnlyList<PatchNotesVersion> _versions = [];
+    public IReadOnlyList<PatchNotesVersion> Versions { get => _versions; private set => Set(ref _versions, value); }
+
+    string _status = "";
+    /// <summary>"Loading…", or why the notes could not be read; empty once they are shown.</summary>
+    public string Status { get => _status; private set { if (Set(ref _status, value)) OnPropertyChanged(nameof(HasStatus)); } }
+    public bool HasStatus => Status.Length > 0;
+
+    bool _hasFailed;
+    public bool HasFailed { get => _hasFailed; private set => Set(ref _hasFailed, value); }
+
+    public async Task LoadAsync()
+    {
+        HasFailed = false;
+        Status = Loc.T("pages.loading");
+        try
+        {
+            Versions = await Main.Updates.ReadPatchNotesAsync(Update);
+            Status = "";
+        }
+        catch (Exception ex) // offline, GitHub unreachable: the page then offers the releases page
+        {
+            Status = Loc.T("update.notes_failed", ex.Message);
+            HasFailed = true;
+        }
+    }
+}

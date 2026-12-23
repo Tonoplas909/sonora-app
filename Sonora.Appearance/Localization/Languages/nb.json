@@ -597,6 +597,8 @@
     "update.available": "Versjon {0} er tilgjengelig.",
     "update.prompt": "Sonora {0} er tilgjengelig.",
     "update.later": "Senere",
+    "update.whats_new": "Nyheter",
+    "update.notes_failed": "Kunne ikke laste inn versjonsnotatene: {0}",
     "update.check_failed": "Kunne ikke se etter oppdateringer: {0}",
     "update.downloading": "Laster ned versjon {0} …",
     "update.installing": "Installerer … Sonora starter på nytt (avspillingen avbrytes under omstarten).",
