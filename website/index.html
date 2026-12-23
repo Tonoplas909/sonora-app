@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="liquide" data-dock="left">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonora, the music player you can redecorate</title>
+<meta name="description" content="Sonora is a free, open source music player for Windows that keeps your local files and Spotify in one app, with themes that change its shapes and fonts.">
+<meta property="og:title" content="Sonora, the music player you can redecorate">
+<meta property="og:description" content="Your local files and Spotify in one Windows app. Free and open source.">
+<meta property="og:type" content="website">
+<link rel="icon" href="img/sonora.png">
+<link rel="stylesheet" href="styles.css">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('sonora-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="shell">
+  <header class="side panel">
+    <a class="brand" href="#main"><img src="img/sonora.png" width="32" height="32" alt="">Sonora</a>
+    <nav class="menu" aria-label="Page">
+      <a href="#themes">Themes</a>
+      <a href="#library">Library</a>
+      <a href="#panels">Panels</a>
+      <a href="#fullscreen">Full screen</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#download">Download</a>
+    </nav>
+    <p class="side__end">Free, open source, for Windows 10 and 11.</p>
+    <button class="still" type="button" id="still">Pause the background</button>
+  </header>
+
+  <main class="main" id="main">
+    <section class="hero panel">
+      <h1>The music player you can redecorate</h1>
+      <div class="hero__row">
+        <div class="hero__say">
+          <p class="lede">Your local files and Spotify, together in one Windows app.</p>
+          <div class="hero__do">
+            <a class="btn" href="https://github.com/Tonoplas909/sonora-app/releases/latest/download/SonoraApp-win-Setup.exe">Download Sonora</a>
+            <a class="btn btn--quiet" href="https://github.com/Tonoplas909/sonora-app">See the code</a>
+          </div>
+          <p class="soft js-only">Press play below and watch this page change theme.</p>
+        </div>
+        <div class="hero__shot"><img id="shot" src="img/liquide.webp" width="640" height="358" alt="Sonora showing an album in the Verre liquide theme" fetchpriority="high"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="themes">
+      <div class="head">
+        <h2>A theme changes the shapes and the type too</h2>
+        <p class="lede soft">Sonora has seven, each with its own colour variants. Try one and this page puts it on.</p>
+      </div>
+      <ul class="bands">
+        <li><button class="band band--glass" type="button" data-theme="liquide" data-name="Verre liquide" data-about="Liquid glass theme"><span class="band__name">Verre liquide</span><span class="band__about">Clear domed glass that can take the current cover as its background.</span><span class="band__try">Try it</span></button></li>
+        <li><button class="band band--frame" type="button" data-theme="affiche" data-name="Affiche" data-about="Concert poster theme"><span class="band__name">Affiche</span><span class="band__about">A concert poster: flat blocks of colour and giant extended type.</span><span class="band__try">Try it</span></button></li>
+        <li><button class="band" type="button" data-theme="soul" data-name="Soul" data-about="70s record sleeve theme"><span class="band__name">Soul</span><span class="band__about">A 70s record sleeve: bold soft serif, leaf-shaped corners, earth and sun.</span><span class="band__try">Try it</span></button></li>
+        <li><button class="band" type="button" data-theme="studio" data-name="Studio" data-about="Terminal theme"><span class="band__name">Studio</span><span class="band__about">A terminal: one monospaced font, square frames, dense lines.</span><span class="band__try">Try it</span></button></li>
+        <li><button class="band band--spec" type="button" data-theme="fonction" data-name="Fonction" data-about="Spec sheet theme"><span class="band__name">Fonction</span><span class="band__about">A spec sheet: office grey, a strict grid, orange for what is playing.</span><span class="band__try">Try it</span></button></li>
+        <li><button class="band band--frame" type="button" data-theme="encre" data-name="Encre" data-about="Ink and white theme"><span class="band__name">Encre</span><span class="band__about">An ink-blue frame, white cards and condensed headings.</span><span class="band__try">Try it</span></button></li>
+        <li><button class="band" type="button" data-theme="clair" data-name="Standard" data-about="Plain light theme"><span class="band__name">Standard</span><span class="band__about">The plain one, with light, OLED, paper and two louder palettes.</span><span class="band__try">Try it</span></button></li>
+        <li class="half"><button class="band" type="button" data-theme="synthwave" data-name="Synthwave" data-about="Palette of Standard"><span class="band__name">Synthwave</span><span class="band__try">Try it</span></button></li>
+        <li class="half"><button class="band" type="button" data-theme="miami" data-name="Miami" data-about="Palette of Standard"><span class="band__name">Miami</span><span class="band__try">Try it</span></button></li>
+      </ul>
+    </section>
+
+    <section class="panel" id="library">
+      <div class="head"><h2>Your files sit next to your Spotify</h2></div>
+      <img class="wide" src="img/now-playing.webp" width="1320" height="840" loading="lazy" alt="Sonora playing a local track, with navigation, library and queue panels around the track list">
+      <div class="pair">
+        <div><h3>From your folders</h3><p class="soft">MP3, FLAC, AAC, ALAC, WAV, OGG, Opus, WMA and AIFF. Sonora reads the tags, finds the covers and builds your albums and artists.</p></div>
+        <div><h3>From Spotify</h3><p class="soft">Playlists, albums, podcasts and liked songs. You need Premium and a free Spotify developer app of your own. <a href="https://github.com/Tonoplas909/sonora-app#connect-spotify">Setup takes three steps</a>.</p></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panels">
+      <div class="head">
+        <h2>Dock every panel where you want it</h2>
+        <p class="lede soft">In Sonora you drag a panel by its header, to any side. <span class="wide-only">Here, move this page’s menu.</span><span class="narrow-only">Navigation, library, queue, lyrics and player all move, resize and hide.</span></p>
+      </div>
+      <div class="docks" role="group" aria-label="Where this page’s menu goes">
+        <button class="dock dock--left" type="button" data-dock-to="left" aria-pressed="true"><span class="dock__plan" aria-hidden="true"><i></i><i></i><i></i></span>Left</button>
+        <button class="dock dock--right" type="button" data-dock-to="right" aria-pressed="false"><span class="dock__plan" aria-hidden="true"><i></i><i></i><i></i></span>Right</button>
+        <button class="dock dock--top" type="button" data-dock-to="top" aria-pressed="false"><span class="dock__plan" aria-hidden="true"><i></i><i></i><i></i></span>Top</button>
+      </div>
+    </section>
+
+    <section class="panel" id="fullscreen">
+      <img class="wide" src="img/fullscreen.webp" width="1320" height="742" loading="lazy" alt="The full-screen view: a giant album cover, the track title and the playback controls">
+      <div class="head"><h2>Give the cover the whole screen</h2><p class="lede soft">Press F11 and it moves to any monitor you like.</p></div>
+      <div class="facts">
+        <div><h3>Synced lyrics</h3><p class="soft">The current line scrolls into view. Click any line to jump to it.</p></div>
+        <div><h3>Mini-player</h3><p class="soft">A small window that can stay on top while you work.</p></div>
+        <div><h3>Sleep timer</h3><p class="soft">Set it, and the music stops by itself.</p></div>
+      </div>
+    </section>
+
+    <section class="cover panel" id="privacy">
+      <h2>No telemetry and no Sonora account</h2>
+      <p>Your settings and play history stay on your PC, and your Spotify sign-in is stored encrypted. ListenBrainz scrobbling is off until you turn it on.</p>
+    </section>
+
+    <section class="panel" id="download">
+      <div class="head"><h2>Get Sonora for Windows</h2></div>
+      <div class="get">
+        <div><div><h3>Installer</h3><p class="soft">No administrator rights needed. It adds what Windows is missing and tells you when there is an update.</p></div><a class="btn" href="https://github.com/Tonoplas909/sonora-app/releases/latest/download/SonoraApp-win-Setup.exe">Download the installer</a></div>
+        <div><div><h3>Portable zip</h3><p class="soft">Unzip it anywhere and run it. You install the .NET 10 Desktop Runtime and WebView2 yourself.</p></div><a class="btn btn--quiet" href="https://github.com/Tonoplas909/sonora-app/releases/latest/download/SonoraApp-win-Portable.zip">Download the zip</a></div>
+      </div>
+      <p class="note soft">Windows 10 version 2004 or later, 64-bit. Sonora is not signed yet, so SmartScreen may warn you: choose More info, then Run anyway.</p>
+    </section>
+
+    <footer class="foot panel">
+      <div class="soft">
+        <p>Sonora is released under the MIT licence and speaks 12 languages. The screenshots show invented artists and generated covers.</p>
+        <p>Spotify is a trademark of Spotify AB. Sonora is an independent project, not affiliated with or endorsed by Spotify.</p>
+      </div>
+      <ul>
+        <li><a href="https://github.com/Tonoplas909/sonora-app/issues">Report a bug</a></li>
+        <li><a href="https://github.com/Tonoplas909/sonora-app/blob/main/docs/TRANSLATING.md">Help translate</a></li>
+        <li><a href="https://github.com/Tonoplas909/sonora-app/blob/main/README.fr.md" lang="fr">Lire en français</a></li>
+      </ul>
+    </footer>
+  </main>
+</div>
+
+<div class="under" aria-hidden="true"></div>
+<div class="bar" role="group" aria-label="Theme of this page">
+  <i class="bar__time" id="time" aria-hidden="true"></i>
+  <div>
+    <p class="bar__name" id="bar-name">Verre liquide</p>
+    <p class="bar__about" id="bar-about">Liquid glass theme</p>
+  </div>
+  <div class="bar__keys">
+    <button class="key" type="button" id="prev" aria-label="Previous theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h2v16H5zM20 4v16L8 12z"/></svg></button>
+    <button class="key key--play" type="button" id="play" aria-label="Play through the themes"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button class="key" type="button" id="next" aria-label="Next theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4h2v16h-2zM4 4v16l12-8z"/></svg></button>
+  </div>
+  <div class="picks" id="picks"></div>
+</div>
+<p class="vh" id="say" aria-live="polite"></p>
+
+<script src="site.js"></script>
+</body>
+</html>

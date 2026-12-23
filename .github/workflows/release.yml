@@ -16,12 +16,13 @@ on:
   push:
     tags: ['v*']
     branches: [main]
-    # Documentation, repository settings and tooling do not change the app: no beta for them.
+    # Documentation, the website, repository settings and tooling do not change the app: no beta for them.
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - '.github/**'
       - 'tools/**'
+      - 'website/**'
       - 'LICENSE'
   workflow_dispatch:
     inputs:

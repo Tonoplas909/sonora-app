@@ -1,0 +1,39 @@
+name: Website
+
+# Publishes the website/ folder to GitHub Pages: https://tonoplas909.github.io/sonora-app/
+# It has nothing to do with the app: release.yml ignores website/, so a change to the site makes no beta.
+# Needs Settings > Pages > Source set to "GitHub Actions" once, then one "Run workflow" from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; one that has started is left to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # From main only, also when it is run by hand. Skipped, not failed, while Pages is switched off.
+    if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website
+      - id: deployment
+        uses: actions/deploy-pages@v5
