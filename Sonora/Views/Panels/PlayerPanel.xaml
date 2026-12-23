@@ -239,7 +239,7 @@
                         </Border.Background>
                     </Border>
                 </Grid>
-                <StackPanel v:Adaptive.Priority="6" v:Adaptive.Weight="1" MinWidth="90" MaxWidth="340" VerticalAlignment="Center" v:Motion.OnChange="{Binding Player.Current}">
+                <StackPanel v:Adaptive.Priority="6" v:Adaptive.Weight="1" MinWidth="90" MaxWidth="340" HorizontalAlignment="Left" VerticalAlignment="Center" v:Motion.OnChange="{Binding Player.Current}">
                     <Button Style="{StaticResource LinkText}" Content="{Binding Player.Current.Title}" FontSize="{DynamicResource Size.Text.Body}" Command="{Binding OpenCurrentAlbumCommand}" />
                     <Button Style="{StaticResource LinkText}" Content="{Binding Player.Current.Artist}" FontSize="{DynamicResource Size.Text.Small}" Foreground="{DynamicResource Brush.TextSecondary}"
                             Margin="0,2,0,0" Command="{Binding OpenCurrentArtistCommand}" />
