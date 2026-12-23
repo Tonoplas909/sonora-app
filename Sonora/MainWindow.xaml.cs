@@ -296,7 +296,7 @@ public partial class MainWindow : Window
     [StructLayout(LayoutKind.Sequential)]
     struct MONITORINFO { public int Size; public RECT Monitor, Work; public uint Flags; }
 
-    static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg != WM_GETMINMAXINFO) return IntPtr.Zero;
         var monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
@@ -308,6 +308,13 @@ public partial class MainWindow : Window
         // Position and size relative to the monitor's own top-left, which Windows expects here.
         mmi.MaxPosition = new POINT { X = info.Work.Left - info.Monitor.Left, Y = info.Work.Top - info.Monitor.Top };
         mmi.MaxSize = new POINT { X = info.Work.Right - info.Work.Left, Y = info.Work.Bottom - info.Work.Top };
+        // Answering here keeps WPF from applying MinWidth and MinHeight itself. In pixels, and never more than the screen holds.
+        var dpi = VisualTreeHelper.GetDpi(this);
+        mmi.MinTrackSize = new POINT
+        {
+            X = Math.Min((int)Math.Ceiling(MinWidth * dpi.DpiScaleX), mmi.MaxSize.X),
+            Y = Math.Min((int)Math.Ceiling(MinHeight * dpi.DpiScaleY), mmi.MaxSize.Y),
+        };
         Marshal.StructureToPtr(mmi, lParam, true);
         handled = true;
         return IntPtr.Zero;
