@@ -69,9 +69,8 @@
         </Setter>
     </Style>
 
-    <Style x:Key="Choice" TargetType="ComboBox">
+    <Style x:Key="Choice" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
         <Setter Property="MinWidth" Value="220" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
     </Style>
 
     <DataTemplate x:Key="OptionItem">
