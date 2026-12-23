@@ -143,7 +143,7 @@ All of these can be rebound in *Settings › Keyboard shortcuts*.
 | Shuffle | `Ctrl`+`S` | Mini-player | `Ctrl`+`M` |
 | Repeat | `Ctrl`+`R` | Full screen | `F11` |
 
-In full screen, `S` sends the view to the next monitor and `Esc` leaves it. Back / forward mouse buttons navigate between pages.
+In full screen, `S` sends the view to the next monitor and `Esc` leaves it. Back / forward mouse buttons navigate between pages. A middle click scrolls the page towards the pointer, as in a browser; click again to stop, or hold the button and release it.
 
 ## Your data and your privacy
 

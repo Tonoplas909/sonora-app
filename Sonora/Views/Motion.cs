@@ -452,6 +452,12 @@ public static class Motion
         Scrollers.GetValue(viewer, v => new SmoothScroll(v)).By(delta);
     }
 
+    /// <summary>Ends a glide where it is, for something else to take over the scrolling.</summary>
+    public static void StopScroll(ScrollViewer viewer)
+    {
+        if (Scrollers.TryGetValue(viewer, out var scroll)) scroll.Stop();
+    }
+
     sealed class SmoothScroll
     {
         readonly ScrollViewer _viewer;
@@ -494,7 +500,7 @@ public static class Motion
             _viewer.ScrollToVerticalOffset(_viewer.VerticalOffset + diff * (1 - Math.Exp(-dt * 12)));
         }
 
-        void Stop()
+        public void Stop()
         {
             if (!_running) return;
             CompositionTarget.Rendering -= OnFrame;
