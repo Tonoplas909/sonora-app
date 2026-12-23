@@ -9,6 +9,7 @@ What changed in each version of Sonora, newest first. A stable version includes 
 - Clearing the listening history asks first ([#58](https://github.com/Tonoplas909/sonora-app/issues/58)).
 - Turning lyrics off puts away the button, the panel and the shortcut, and nothing is looked up any more ([#73](https://github.com/Tonoplas909/sonora-app/issues/73)).
 - The keyboard shortcuts you chose also work in the mini player and in full screen, so `Ctrl+M` closes the mini player and `F11` goes from it to full screen ([#71](https://github.com/Tonoplas909/sonora-app/issues/71)).
+- The pink and orange palette of Standard is now called *Miami*. If it was your theme, choose it again in *Appearance*.
 - Drop-down lists follow the theme ([#61](https://github.com/Tonoplas909/sonora-app/issues/61)).
 
 **Fixed: playback**

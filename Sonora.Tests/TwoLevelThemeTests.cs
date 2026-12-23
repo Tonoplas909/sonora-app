@@ -93,7 +93,7 @@ public class TwoLevelThemeTests
         Assert.Equal(new[] { "affiche", "affiche-tomate" }, c.PalettesFor("affiche").Select(t => t.Id));
         Assert.Equal(new[] { "soul", "soul-lagune" }, c.PalettesFor("soul").Select(t => t.Id));
         Assert.Equal(new[] { "fonction", "fonction-nuit" }, c.PalettesFor("fonction").Select(t => t.Id));
-        Assert.Equal(new[] { "clair", "oled", "papier", "synthwave", "gta6" }, c.PalettesFor("standard").Select(t => t.Id));
+        Assert.Equal(new[] { "clair", "oled", "papier", "synthwave", "miami" }, c.PalettesFor("standard").Select(t => t.Id));
         Assert.All(ThemeStyles.All, s => Assert.True(c.PalettesFor(s.Id).Count >= 2, s.Id));
     }
 

@@ -22,7 +22,7 @@ public class ThemeCatalogTests
     {
         var c = New();
         c.Load();
-        Assert.Equal(new[] { "liquide", "liquide-clair", "studio", "studio-ambre", "studio-cyan", "affiche", "affiche-tomate", "soul", "soul-lagune", "fonction", "fonction-nuit", "encre", "encre-sombre", "clair", "oled", "papier", "synthwave", "gta6" },
+        Assert.Equal(new[] { "liquide", "liquide-clair", "studio", "studio-ambre", "studio-cyan", "affiche", "affiche-tomate", "soul", "soul-lagune", "fonction", "fonction-nuit", "encre", "encre-sombre", "clair", "oled", "papier", "synthwave", "miami" },
             c.Themes.Where(t => t.BuiltIn).Select(t => t.Id));
         Assert.Empty(c.LoadErrors);
     }

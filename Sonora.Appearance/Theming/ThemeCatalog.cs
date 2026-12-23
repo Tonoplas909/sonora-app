@@ -15,7 +15,7 @@ public sealed class ThemeCatalog(string userDirectory)
         "soul", "soul-lagune",
         "fonction", "fonction-nuit",
         "encre", "encre-sombre",
-        "clair", "oled", "papier", "synthwave", "gta6",
+        "clair", "oled", "papier", "synthwave", "miami",
     ];
 
     /// <summary>Sub-themes (colour variants) of one theme: built-in ones first, then the user's by name.</summary>
