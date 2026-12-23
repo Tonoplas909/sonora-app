@@ -31,7 +31,6 @@ public sealed class ArtworkService
         var cached = IOPath.Combine(_dir, name + ".img");
         var none = IOPath.Combine(_dir, name + ".none");
         if (File.Exists(cached)) return cached;
-        if (File.Exists(none)) return null;
 
         var dir = IOPath.GetDirectoryName(album.Tracks[0].Path);
         if (dir != null)
@@ -40,6 +39,7 @@ public sealed class ArtworkService
                 var p = IOPath.Combine(dir, f);
                 if (File.Exists(p)) return p;
             }
+        if (File.Exists(none)) return null; // after the folder, where a cover may have been added since
 
         try
         {

@@ -69,7 +69,7 @@ Write-Host 'Theme gallery...'
 $themes = @(
   @{ Id = 'liquide';   Label = 'Verre liquide' }, @{ Id = 'studio';  Label = 'Studio' },    @{ Id = 'affiche'; Label = 'Affiche' },
   @{ Id = 'soul';      Label = 'Soul' },          @{ Id = 'fonction'; Label = 'Fonction' }, @{ Id = 'encre';   Label = 'Encre' },
-  @{ Id = 'clair';     Label = 'Standard' },      @{ Id = 'synthwave'; Label = 'Synthwave' }, @{ Id = 'gta6';  Label = 'GTA 6' }
+  @{ Id = 'clair';     Label = 'Standard' },      @{ Id = 'synthwave'; Label = 'Synthwave' }, @{ Id = 'miami'; Label = 'Miami' }
 )
 $tileW = 640; $cols = 3; $gap = 12
 $tiles = foreach ($t in $themes) {

@@ -67,6 +67,7 @@ public partial class TrackToastWindow : Window
     public static void Notify(MainViewModel vm, Window main)
     {
         if (!vm.State.Features.TrackToast || vm.Player.Current == null) return;
+        if (MiniPlayerWindow.IsOpen) return; // it already shows the new track, in the same corner
         Show(vm, main);
     }
 

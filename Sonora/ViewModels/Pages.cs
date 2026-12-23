@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -162,6 +163,7 @@ public sealed class TracksPage : PageViewModel
     readonly string _subtitlePrefix;
     List<Track> _all = [];
     List<long>? _added; // when each of _all was added, where the source says; null: the order of the list is the order of addition
+    List<int>? _positions; // where each track sits in the playlist, when that is not its place in _all
     int _loadVersion;
 
     public TracksPage(MainViewModel main, string kind, string header, object? artSource, string glyph,
@@ -257,7 +259,7 @@ public sealed class TracksPage : PageViewModel
     public bool IsFiltered => _filter.Trim().Length > 0;
 
     /// <summary>"Date d'ajout" only makes sense in a playlist, where entries are added over time.</summary>
-    public List<SortOption> SortOptions => IsPlaylist || SpotifyPlaylist != null ? [.. Sorts, AddedSort] : Sorts;
+    public List<SortOption> SortOptions => IsPlaylist || IsSpecial || SpotifyPlaylist != null ? [.. Sorts, AddedSort] : Sorts;
 
     bool _remembersSort;
 
@@ -318,8 +320,11 @@ public sealed class TracksPage : PageViewModel
     public bool IsSorted => _sort.Key != "default";
     public string SortDirectionGlyph => _sortDescending ? "" : "";
 
-    /// <summary>Null once the list is filtered or re-sorted: playback then follows what is shown.</summary>
-    public string? PlaybackContextUri => IsFiltered || IsSorted ? null : ContextUri;
+    /// <summary>
+    /// What playback is started from. For Spotify, null once the list is filtered or re-sorted: playback then follows what
+    /// is shown. A local playlist always plays what is shown, so its key only says which playlist that is.
+    /// </summary>
+    public string? PlaybackContextUri => Playlist?.Key ?? (IsFiltered || IsSorted ? null : ContextUri);
 
     void Apply()
     {
@@ -327,7 +332,7 @@ public sealed class TracksPage : PageViewModel
         var shown = ListQuery.Apply(Enumerable.Range(0, _all.Count).ToList(), _filter, _sort.Key, _sortDescending,
             i => _all[i].Title, i => _all[i].Artist, i => _all[i].Album, i => _all[i].DurationSec,
             i => _added != null && i < _added.Count ? _added[i] : i);
-        Rows = shown.Select((i, n) => new TrackRow(n + 1, _all[i], i)).ToList();
+        Rows = shown.Select((i, n) => new TrackRow(n + 1, _all[i], _positions?[i] ?? i)).ToList();
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(EmptyText));
     }
@@ -342,6 +347,7 @@ public sealed class TracksPage : PageViewModel
             if (version != _loadVersion) return;
             var tracks = _all = content.Tracks;
             _added = content.Added;
+            _positions = content.Positions;
             Subtitle = $"{_subtitlePrefix}{Loc.Count("count.tracks", tracks.Count)}, {Fmt.Total(tracks)}";
             Error = null;
             Apply();
@@ -818,6 +824,9 @@ public sealed class StatsPage : PageViewModel
 
     async Task ClearAsync()
     {
+        var answer = MessageBox.Show(Application.Current.MainWindow, Loc.T("stats.clear_confirm"), Loc.T("pages.clear_the_local_history"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
         await Main.Listening.ClearAsync();
         Apply();
     }
@@ -1073,7 +1082,8 @@ public sealed class ArtistsPage(MainViewModel main) : PageViewModel(main)
 public sealed class PlaylistsPage(MainViewModel main) : PageViewModel(main)
 {
     public override string Title => Loc.T("common.playlists");
-    public List<SpotifyPlaylist> Items { get; } = main.Spotify.Playlists;
+    /// <summary>The Spotify playlists, then the local ones; read again each time the page is shown.</summary>
+    public List<object> Items => [.. Main.Spotify.Playlists, .. Main.Playlists];
 }
 
 public sealed class AppearancePage(MainViewModel main) : PageViewModel(main)

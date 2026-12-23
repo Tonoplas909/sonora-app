@@ -14,6 +14,8 @@ public partial class MiniPlayerWindow : Window
 {
     static MiniPlayerWindow? _open;
 
+    public static bool IsOpen => _open != null;
+
     readonly Window _main;
 
     MiniPlayerWindow(MainViewModel vm, Window main)
@@ -42,6 +44,7 @@ public partial class MiniPlayerWindow : Window
     public static void Toggle(MainViewModel vm, Window main)
     {
         if (_open != null) { _open.Close(); return; }
+        TrackToastWindow.HideIfOpen();
         _open = new MiniPlayerWindow(vm, main);
         _open.Show();
         main.Hide();
@@ -84,15 +87,22 @@ public partial class MiniPlayerWindow : Window
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var vm = (MainViewModel)DataContext;
-        switch (e.Key)
-        {
-            case Key.Escape: Close(); break;
-            case Key.Space: vm.TogglePlayCommand.Execute(null); break;
-            case Key.Right: vm.Player.Next(); break;
-            case Key.Left: vm.Player.Previous(); break;
-            default: return;
-        }
+        var key = PlayerKeys.KeyOf(e);
+        var action = vm.State.Features.Shortcuts.ActionFor(PlayerKeys.Gesture(key));
         e.Handled = true;
+        if (key == Key.Escape || action == "miniPlayer") Close();
+        else if (action == "fullScreen")
+        {
+            Close(); // the main window is back first: the full-screen view takes its place
+            FullScreenWindow.Toggle(vm, _main);
+        }
+        else if (PlayerKeys.Run(vm, action, e.IsRepeat)) { /* handled by the map */ }
+        // The plain keys of this small window, for whatever the user has not bound to something else.
+        else if (action != null || Keyboard.Modifiers != ModifierKeys.None) e.Handled = false;
+        else if (key == Key.Space) vm.TogglePlayCommand.Execute(null);
+        else if (key == Key.Right) { if (!e.IsRepeat) vm.Player.Next(); }
+        else if (key == Key.Left) { if (!e.IsRepeat) vm.Player.Previous(); }
+        else e.Handled = false;
     }
 
     void Seek_DragStarted(object sender, DragStartedEventArgs e) => ((MainViewModel)DataContext).Player.IsSeeking = true;

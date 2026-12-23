@@ -347,7 +347,19 @@ public sealed class ThemeService(ResourceDictionary resources, Dispatcher ui)
 
     // ---------------- helpers ----------------
 
-    static Argb AccentFor(Argb accent, ThemeDefinition theme) => AccentPicker.EnsureContrast(accent, Parse(theme.Colors.Surface));
+    /// <summary>The cover's colour, made readable where the theme writes with it.</summary>
+    static Argb AccentFor(Argb accent, ThemeDefinition theme)
+    {
+        var tint = TintFor(accent, theme);
+        // Through glass, it is the halos made of that same colour that show, not the panel's own colour.
+        return theme.Style != "liquid" ? tint : AccentPicker.EnsureContrast(tint, LiquidGlass.Behind(
+            Parse(theme.Colors.Surface), theme.Background.Colors.Append(theme.Colors.Window).Select(Parse), tint, IsLight(theme)));
+    }
+
+    /// <summary>The cover's colour as the halos use it.</summary>
+    static Argb TintFor(Argb accent, ThemeDefinition theme) => AccentPicker.EnsureContrast(accent, Parse(theme.Colors.Surface));
+
+    static bool IsLight(ThemeDefinition theme) => Parse(theme.Colors.Window).RelativeLuminance > 0.4;
 
     static Argb Parse(string hex) => Argb.TryParse(hex, out var c) ? c : new Argb(255, 128, 128, 128);
 
@@ -393,12 +405,12 @@ public sealed class ThemeService(ResourceDictionary resources, Dispatcher ui)
         var accent = theme.AccentFromArtwork && _artworkAccent is { } a
             ? ToColor(AccentFor(a, theme).ToHex())
             : ToColor(theme.Colors.Accent);
+        var tint = theme.AccentFromArtwork && _artworkAccent is { } a2 ? TintFor(a2, theme) : Parse(theme.Colors.Accent);
         var surface = ToColor(theme.Colors.Surface);
         var surfaceAlt = ToColor(theme.Colors.SurfaceAlt);
-        var window = Parse(theme.Colors.Window);
-        bool light = window.RelativeLuminance > 0.4;
+        bool light = IsLight(theme);
 
-        var signature = string.Join("|", accent, surface, surfaceAlt, theme.Style, theme.Background.Mode,
+        var signature = string.Join("|", accent, tint, surface, surfaceAlt, theme.Style, theme.Background.Mode,
             string.Join(",", theme.Background.Colors), theme.Colors.Window);
         if (_signatures.TryGetValue("derived", out var old) && old == signature) return;
         _signatures["derived"] = signature;
@@ -417,22 +429,18 @@ public sealed class ThemeService(ResourceDictionary resources, Dispatcher ui)
         resources[ThemeKeys.RowAlt] = Frozen(new SolidColorBrush(theme.Style == "terminal"
             ? Color.FromArgb(0xFF, surfaceAlt.R, surfaceAlt.G, surfaceAlt.B)
             : Colors.Transparent));
-        bool liquid = theme.Style == "liquid";
-        double haloSat = liquid ? Math.Max(s, 0.8) : Math.Max(s, 0.5);
-        var halo2 = Argb.FromHsl(h + 70, haloSat, 0.55);
-        var halo3 = Argb.FromHsl(h - 70, haloSat, 0.5);
-        resources[ThemeKeys.Halo1] = Frozen(new SolidColorBrush(Color.FromArgb((byte)(liquid ? 0xD0 : 0xA0), accent.R, accent.G, accent.B)));
-        resources[ThemeKeys.Halo2] = Frozen(new SolidColorBrush(Color.FromArgb((byte)(liquid ? 0xC0 : 0x90), halo2.R, halo2.G, halo2.B)));
-        resources[ThemeKeys.Halo3] = Frozen(new SolidColorBrush(Color.FromArgb((byte)(liquid ? 0xB0 : 0x80), halo3.R, halo3.G, halo3.B)));
+        static Color Of(Argb c) => Color.FromArgb(c.A, c.R, c.G, c.B);
+        var halos = LiquidGlass.Halos(tint, theme.Style == "liquid");
+        resources[ThemeKeys.Halo1] = Frozen(new SolidColorBrush(Of(halos[0])));
+        resources[ThemeKeys.Halo2] = Frozen(new SolidColorBrush(Of(halos[1])));
+        resources[ThemeKeys.Halo3] = Frozen(new SolidColorBrush(Of(halos[2])));
 
         // Liquid glass: domed fill (lighter at the top) and a bright rim that fades down the edges.
-        static Color Mix(Color c, Color with, double t, byte alpha) => Color.FromArgb(alpha,
-            (byte)(c.R + (with.R - c.R) * t), (byte)(c.G + (with.G - c.G) * t), (byte)(c.B + (with.B - c.B) * t));
-        var white = Colors.White;
+        var glass = LiquidGlass.Fill(Parse(theme.Colors.Surface), light);
         var fill = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-        fill.GradientStops.Add(new GradientStop(Mix(surface, white, light ? 0.6 : 0.22, (byte)(light ? 0x99 : 0x80)), 0));
-        fill.GradientStops.Add(new GradientStop(Mix(surface, white, light ? 0.3 : 0.06, (byte)(light ? 0x66 : 0x52)), 0.45));
-        fill.GradientStops.Add(new GradientStop(Mix(surface, white, 0, (byte)(light ? 0x59 : 0x47)), 1));
+        fill.GradientStops.Add(new GradientStop(Of(glass[0]), 0));
+        fill.GradientStops.Add(new GradientStop(Of(glass[1]), 0.45));
+        fill.GradientStops.Add(new GradientStop(Of(glass[2]), 1));
         resources[ThemeKeys.LiquidFill] = Frozen(fill);
         var rim = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
         rim.GradientStops.Add(new GradientStop(Color.FromArgb(0xD9, 255, 255, 255), 0));

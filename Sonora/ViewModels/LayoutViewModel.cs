@@ -25,6 +25,17 @@ public sealed class LayoutViewModel : ObservableObject
 
     public event Action? Changed;
 
+    /// <summary>Panels of a feature that is switched off: they are never on screen, whatever the layout says.</summary>
+    readonly HashSet<string> _unavailable = [];
+
+    public bool IsAvailable(string panel) => !_unavailable.Contains(panel);
+
+    public void SetAvailable(string panel, bool available)
+    {
+        if (available) _unavailable.Remove(panel);
+        else if (_unavailable.Add(panel) && DockLayoutOps.Find(Layout, panel) != null) Close(panel);
+    }
+
     public void Load(DockLayout? stored, double width, double height)
     {
         _width = width;
@@ -90,6 +101,8 @@ public sealed class LayoutViewModel : ObservableObject
     void Mutate(Action<DockLayout> change)
     {
         change(Layout);
+        foreach (var panel in _unavailable)
+            if (DockLayoutOps.Find(Layout, panel) != null) DockLayoutOps.Close(Layout, panel);
         Layout = DockLayoutOps.Repair(Layout, _width, _height);
         Raise(save: true);
     }

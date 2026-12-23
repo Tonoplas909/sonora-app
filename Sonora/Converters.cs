@@ -40,7 +40,7 @@ public static class PlayingContext
         int state = source switch
         {
             Sonora.Models.SpotifyPlaylist p => State(p.Uri, p.Name, contextUri, contextName, isPlaying, hasTrack),
-            Sonora.Models.Playlist p => State("playlist:" + p.Id, p.Name, contextUri, contextName, isPlaying, hasTrack),
+            Sonora.Models.Playlist p => State(p.Key, p.Name, contextUri, contextName, isPlaying, hasTrack),
             Sonora.Models.Album a => State(a.Uri ?? "album:" + a.Key, a.Title, contextUri, contextName, isPlaying, hasTrack),
             Sonora.Models.Artist a => State(a.Uri ?? "artist:" + a.Name, a.Name, contextUri, contextName, isPlaying, hasTrack),
             _ => 0,

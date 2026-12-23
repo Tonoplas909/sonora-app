@@ -23,6 +23,8 @@ The workflow tests, publishes, packs with [Velopack](https://velopack.io) and cr
 
 The release notes are the commit subjects since the previous tag, so write them for a reader.
 
+[CHANGELOG.md](../CHANGELOG.md) is written by hand: add what users will notice under *Next version* in the pull request that changes it, and give that section its number and date before a stable release.
+
 ## Beta releases
 
 Two update channels exist, chosen in *Settings › Updates*:

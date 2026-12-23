@@ -47,21 +47,26 @@ public static class AccentPicker
     }
 
     /// <summary>Moves the colour's lightness away from the surface until the contrast ratio is reached (hue and saturation kept).</summary>
-    public static Argb EnsureContrast(Argb color, Argb surface, double minRatio = 3.0)
+    public static Argb EnsureContrast(Argb color, Argb surface, double minRatio = 3.0) => EnsureContrast(color, [surface], minRatio);
+
+    /// <summary>The same against several surfaces at once: the colour has to read on every one of them.</summary>
+    public static Argb EnsureContrast(Argb color, IReadOnlyList<Argb> surfaces, double minRatio = 3.0)
     {
-        if (Argb.Contrast(color, surface) >= minRatio) return color;
+        if (Lowest(color, surfaces) >= minRatio) return color;
         // Try both directions: on mid-luminance surfaces only one of them can reach the ratio.
-        var lighter = Walk(color, surface, minRatio, +0.02);
-        var darker = Walk(color, surface, minRatio, -0.02);
-        bool lighterOk = Argb.Contrast(lighter.Color, surface) >= minRatio;
-        bool darkerOk = Argb.Contrast(darker.Color, surface) >= minRatio;
+        var lighter = Walk(color, surfaces, minRatio, +0.02);
+        var darker = Walk(color, surfaces, minRatio, -0.02);
+        bool lighterOk = Lowest(lighter.Color, surfaces) >= minRatio;
+        bool darkerOk = Lowest(darker.Color, surfaces) >= minRatio;
         if (lighterOk && darkerOk) return lighter.Steps <= darker.Steps ? lighter.Color : darker.Color;
         if (lighterOk) return lighter.Color;
         if (darkerOk) return darker.Color;
-        return Argb.Contrast(lighter.Color, surface) >= Argb.Contrast(darker.Color, surface) ? lighter.Color : darker.Color;
+        return Lowest(lighter.Color, surfaces) >= Lowest(darker.Color, surfaces) ? lighter.Color : darker.Color;
     }
 
-    static (Argb Color, int Steps) Walk(Argb color, Argb surface, double minRatio, double step)
+    static double Lowest(Argb color, IReadOnlyList<Argb> surfaces) => surfaces.Min(s => Argb.Contrast(color, s));
+
+    static (Argb Color, int Steps) Walk(Argb color, IReadOnlyList<Argb> surfaces, double minRatio, double step)
     {
         var (h, s, l) = color.ToHsl();
         var current = color;
@@ -71,7 +76,7 @@ public static class AccentPicker
             l = Math.Clamp(l + step, 0, 1);
             current = Argb.FromHsl(h, s, l, color.A);
             steps++;
-            if (Argb.Contrast(current, surface) >= minRatio || l is 0 or 1) break;
+            if (Lowest(current, surfaces) >= minRatio || l is 0 or 1) break;
         }
         return (current, steps);
     }

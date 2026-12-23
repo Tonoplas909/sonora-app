@@ -256,8 +256,8 @@ public sealed class AppearanceViewModel : ObservableObject
         ResetLayoutCommand = new RelayCommand(() => _main.Layout.Reset(Current));
 
         // The player can't be hidden, so it is not offered here.
-        Panels = new ObservableCollection<PanelItem>(PanelIds.All.Where(id => id != PanelIds.Player).Select(id => new PanelItem(id, _main.Layout)));
-        _main.Layout.Changed += () => { foreach (var p in Panels) p.Refresh(); };
+        _panels = PanelIds.All.Where(id => id != PanelIds.Player).Select(id => new PanelItem(id, _main.Layout)).ToList();
+        _main.Layout.Changed += () => { foreach (var p in _panels) p.Refresh(); };
 
         LoadEditor();
         LoadContent();
@@ -662,6 +662,7 @@ public sealed class AppearanceViewModel : ObservableObject
 
     // ---------------- layout ----------------
 
-    public ObservableCollection<PanelItem> Panels { get; }
+    public List<PanelItem> Panels => _panels.Where(p => _main.Layout.IsAvailable(p.Id)).ToList();
+    readonly List<PanelItem> _panels;
     public ICommand ResetLayoutCommand { get; }
 }

@@ -81,6 +81,7 @@ public partial class MainWindow : Window
             // Back from the browser sign-in: bring Sonora to the front.
             if (e.PropertyName == nameof(MainViewModel.ShowLoginGate) && !_vm.ShowLoginGate) Activate();
         };
+        Deactivated += (_, _) => _vm.CancelShortcutCapture();
         // "Now playing" bubble: only when Sonora is not the window in front, and never in snapshot mode.
         if (!snapshot)
         {
@@ -296,7 +297,7 @@ public partial class MainWindow : Window
     [StructLayout(LayoutKind.Sequential)]
     struct MONITORINFO { public int Size; public RECT Monitor, Work; public uint Flags; }
 
-    static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg != WM_GETMINMAXINFO) return IntPtr.Zero;
         var monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
@@ -308,6 +309,13 @@ public partial class MainWindow : Window
         // Position and size relative to the monitor's own top-left, which Windows expects here.
         mmi.MaxPosition = new POINT { X = info.Work.Left - info.Monitor.Left, Y = info.Work.Top - info.Monitor.Top };
         mmi.MaxSize = new POINT { X = info.Work.Right - info.Work.Left, Y = info.Work.Bottom - info.Work.Top };
+        // Answering here keeps WPF from applying MinWidth and MinHeight itself. In pixels, and never more than the screen holds.
+        var dpi = VisualTreeHelper.GetDpi(this);
+        mmi.MinTrackSize = new POINT
+        {
+            X = Math.Min((int)Math.Ceiling(MinWidth * dpi.DpiScaleX), mmi.MaxSize.X),
+            Y = Math.Min((int)Math.Ceiling(MinHeight * dpi.DpiScaleY), mmi.MaxSize.Y),
+        };
         Marshal.StructureToPtr(mmi, lParam, true);
         handled = true;
         return IntPtr.Zero;
@@ -337,7 +345,7 @@ public partial class MainWindow : Window
     void Display_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
-        foreach (var id in PanelIds.All.Where(p => p != PanelIds.Player)) // the player can't be hidden
+        foreach (var id in PanelIds.All.Where(p => p != PanelIds.Player && _vm.Layout.IsAvailable(p))) // the player can't be hidden
         {
             var panel = id;
             bool shown = DockLayoutOps.Find(_vm.Layout.Layout, panel) is { } at && !_vm.Layout.Layout.Zone(at.Zone).IsCollapsed;
@@ -352,11 +360,13 @@ public partial class MainWindow : Window
 
     // ---------------- keyboard & mouse ----------------
 
+    bool _focusFromKeyboard;
+
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (_vm.ShowLoginGate) return; // the sign-in screen blocks the player until connected
         bool inText = Keyboard.FocusedElement is TextBox;
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var key = PlayerKeys.KeyOf(e);
 
         // While the settings page waits for a combination, every key belongs to it.
         if (_vm.IsCapturingShortcut)
@@ -364,49 +374,44 @@ public partial class MainWindow : Window
             if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
                 or Key.System or Key.LWin or Key.RWin)
                 return; // a modifier on its own is not a shortcut yet
-            var captured = key == Key.Escape
-                ? null
-                : Shortcuts.Build(
-                    Keyboard.Modifiers.HasFlag(ModifierKeys.Control),
-                    Keyboard.Modifiers.HasFlag(ModifierKeys.Alt),
-                    Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
-                    key.ToString());
+            var captured = key == Key.Escape ? null : PlayerKeys.Gesture(key);
             if (_vm.ApplyCapturedShortcut(captured)) e.Handled = true;
             return;
         }
+
+        if (key == Key.Tab) _focusFromKeyboard = true;
+        // Someone moving around with Tab presses the focused button or switch with Space or Enter, as in any window.
+        // After a click the button has the focus as well, but Space still means play/pause.
+        if (_focusFromKeyboard && key is (Key.Space or Key.Enter) && Keyboard.Modifiers == ModifierKeys.None
+            && Keyboard.FocusedElement is ButtonBase) return;
 
         // Navigation and the media keys are fixed; everything else goes through the user's keyboard map.
         if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Left) _vm.NavigateBack();
         else if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Right) _vm.NavigateForward();
         else if (key == Key.MediaPlayPause) _vm.TogglePlayCommand.Execute(null);
-        else if (key == Key.Escape && inText) Keyboard.ClearFocus();
-        else if (RunShortcut(key, inText)) { /* handled by the map */ }
+        else if (key == Key.Escape && inText)
+        {
+            // To the window, not to nothing: with no focus at all it gets no more keys, so no shortcut works. The window
+            // hands the focus back to the element it remembers, so it has to forget the text box first.
+            FocusManager.SetFocusedElement(this, null);
+            Focus();
+        }
+        else if (RunShortcut(key, inText, e.IsRepeat)) { /* handled by the map */ }
         else return;
         e.Handled = true;
     }
 
     /// <summary>Runs whatever the user has bound this key to, if anything. Returns true when it did.</summary>
-    bool RunShortcut(Key key, bool inText)
+    bool RunShortcut(Key key, bool inText, bool repeated)
     {
-        var gesture = Shortcuts.Build(
-            Keyboard.Modifiers.HasFlag(ModifierKeys.Control),
-            Keyboard.Modifiers.HasFlag(ModifierKeys.Alt),
-            Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
-            key.ToString());
+        var gesture = PlayerKeys.Gesture(key);
 
-        // A bare letter or Space belongs to whatever is being typed into, not to the player.
-        if (inText && Keyboard.Modifiers == ModifierKeys.None) return false;
+        // What is being typed into comes before the player: letters, Space, moving by word, the clipboard.
+        if (inText && Shortcuts.EditsText(gesture)) return false;
 
-        var p = _vm.Player;
-        switch (_vm.State.Features.Shortcuts.ActionFor(gesture))
+        var action = _vm.State.Features.Shortcuts.ActionFor(gesture);
+        switch (action)
         {
-            case "playPause": _vm.TogglePlayCommand.Execute(null); return true;
-            case "next": p.Next(); return true;
-            case "previous": p.Previous(); return true;
-            case "volumeUp": p.Volume += 10; return true;
-            case "volumeDown": p.Volume -= 10; return true;
-            case "shuffle": _vm.ToggleShuffleCommand.Execute(null); return true;
-            case "repeat": _vm.CycleRepeatCommand.Execute(null); return true;
             case "queue": _vm.ToggleQueueCommand.Execute(null); return true;
             case "lyrics": _vm.ToggleLyricsCommand.Execute(null); return true;
             case "search": SearchBox.Focus(); SearchBox.SelectAll(); return true;
@@ -417,7 +422,7 @@ public partial class MainWindow : Window
                 filter.Focus();
                 filter.SelectAll();
                 return true;
-            default: return false;
+            default: return PlayerKeys.Run(_vm, action, repeated);
         }
     }
 
@@ -458,6 +463,8 @@ public partial class MainWindow : Window
 
     void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
+        _focusFromKeyboard = false;
+        _vm.CancelShortcutCapture(); // before the click does its work, so clicking another shortcut starts on that one
         if (_vm.ShowLoginGate) return;
         if (e.ChangedButton == MouseButton.XButton1) { _vm.NavigateBack(); e.Handled = true; }
         else if (e.ChangedButton == MouseButton.XButton2) { _vm.NavigateForward(); e.Handled = true; }

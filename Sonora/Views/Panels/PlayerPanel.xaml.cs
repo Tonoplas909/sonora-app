@@ -22,7 +22,9 @@ public partial class PlayerPanel : PanelView
 {
     // What each layout needs to be worth showing. A dock zone at the bottom is capped at 40% of the
     // window, so Wide — not Tall — is what a bottom player grows into.
-    const double TallHeight = 360, TallWidth = 200;
+    // A side zone can be 200 wide, frame included: Tall has to fit in what the frame's padding leaves of it, or a
+    // narrow column falls back to Compact, which has no room for the cover (issue #28).
+    const double TallHeight = 360, TallWidth = 150;
     const double WideHeight = 210, WideWidth = 560;
 
     public static readonly DependencyProperty ModeProperty =

@@ -20,8 +20,35 @@ public static class StateStore
     static readonly string LibraryFile = IOPath.Combine(Dir, "library.json");
     static readonly JsonSerializerOptions Options = new() { WriteIndented = false };
 
-    public static AppState LoadState() => Load<AppState>(StateFile) ?? new AppState();
-    public static void SaveState(AppState state) => Save(StateFile, state);
+    /// <summary>The settings as they were one save earlier, for when the current file cannot be read.</summary>
+    static readonly string StateBackup = StateFile + ".bak";
+    static readonly object StateLock = new(); // startup reads the settings from two threads
+
+    /// <summary>
+    /// The settings, playlists and likes. A file that cannot be read is set aside, never overwritten, and the copy
+    /// from the save before takes its place: starting over would lose every playlist.
+    /// </summary>
+    public static AppState LoadState()
+    {
+        lock (StateLock)
+        {
+            if (!File.Exists(StateFile)) return new AppState();
+            if (Load<AppState>(StateFile) is { } state) return state;
+            var backup = Load<AppState>(StateBackup);
+            try
+            {
+                File.Move(StateFile, StateFile + ".damaged", overwrite: true);
+                if (backup != null) File.Copy(StateBackup, StateFile);
+                ErrorLog.Write("Settings", backup != null
+                    ? "state.json could not be read. The copy from the save before is used, and the damaged file is kept as state.json.damaged."
+                    : "state.json could not be read and there is no copy of it. It is kept as state.json.damaged.");
+            }
+            catch (Exception ex) { ErrorLog.Write("Setting the damaged settings aside failed", ex); }
+            return backup ?? new AppState();
+        }
+    }
+
+    public static void SaveState(AppState state) { lock (StateLock) Save(StateFile, state, StateBackup); }
     public static List<Track> LoadLibrary() => Load<List<Track>>(LibraryFile) ?? [];
     public static void SaveLibrary(List<Track> tracks) => Save(LibraryFile, tracks);
 
@@ -59,7 +86,7 @@ public static class StateStore
         }
     }
 
-    static void Save<T>(string path, T value)
+    static void Save<T>(string path, T value, string? backup = null)
     {
         try
         {
@@ -67,7 +94,8 @@ public static class StateStore
             var tmp = path + ".tmp";
             using (var s = File.Create(tmp))
                 JsonSerializer.Serialize(s, value, Options);
-            File.Move(tmp, path, overwrite: true);
+            if (backup != null && File.Exists(path)) File.Replace(tmp, path, backup);
+            else File.Move(tmp, path, overwrite: true);
         }
         catch
         {

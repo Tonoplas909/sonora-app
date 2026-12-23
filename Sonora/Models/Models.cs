@@ -85,8 +85,10 @@ public sealed record TrackRow(int Number, Track Track, int Source = -1);
 /// <summary>
 /// The entries of a track list, with when each one was added (ticks, in the same order as the tracks) when the
 /// source knows. Without dates, the order of the list is taken as the order of addition.
+/// <paramref name="Positions"/> says where each track sits in the playlist itself, when some of its entries are not
+/// among the tracks (files that are gone): that position is the one to remove or move.
 /// </summary>
-public sealed record PlaylistContent(List<Track> Tracks, List<long>? Added = null);
+public sealed record PlaylistContent(List<Track> Tracks, List<long>? Added = null, List<int>? Positions = null);
 
 public sealed class Album : ObservableObject
 {
@@ -119,7 +121,7 @@ public sealed class Artist : ObservableObject
     string? _artPath;
     public string? ArtPath { get => _artPath; set => Set(ref _artPath, value); }
 
-    public string Subtitle => "Artiste";
+    public string Subtitle => Loc.T("kind.artist");
 }
 
 public sealed class Genre
@@ -132,6 +134,9 @@ public sealed class Playlist : ObservableObject
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>What tells this playlist from another of the same name: what the player remembers as playing from it, and its pin.</summary>
+    [JsonIgnore] public string Key => "playlist:" + Id;
+
     string _name = "";
     public string Name { get => _name; set => Set(ref _name, value); }
 
@@ -140,7 +145,10 @@ public sealed class Playlist : ObservableObject
     string? _artPath;
     [JsonIgnore] public string? ArtPath { get => _artPath; set => Set(ref _artPath, value); }
 
-    [JsonIgnore] public string Subtitle => Loc.T("library.subtitle_playlist", Loc.Count("count.tracks", Paths.Count));
+    /// <summary>How many entries point to a file the library does not have: kept, but neither shown nor counted.</summary>
+    [JsonIgnore] public int Missing { get; set; }
+
+    [JsonIgnore] public string Subtitle => Loc.T("library.subtitle_playlist", Loc.Count("count.tracks", Paths.Count - Missing));
 
     public void Touch() => OnPropertyChanged(nameof(Subtitle));
 }
@@ -197,6 +205,8 @@ public sealed class AppState
 {
     public List<string> Folders { get; set; } = [];
     public List<string> Liked { get; set; } = [];
+    /// <summary>When each file of <see cref="Liked"/> was liked (UTC ticks), to place it among the liked Spotify songs.</summary>
+    public Dictionary<string, long> LikedAt { get; set; } = [];
     public List<Playlist> Playlists { get; set; } = [];
     public List<string> RecentAlbums { get; set; } = [];
     /// <summary>Files the user pointed to for local-file entries of Spotify playlists: spotify:local:… → path.</summary>

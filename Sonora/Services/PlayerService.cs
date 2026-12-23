@@ -34,9 +34,11 @@ public sealed class PlayerService : ObservableObject, IDisposable
     List<int> _order = [];
     int _pos = -1;
     readonly List<Track> _userQueue = [];
+    bool _currentQueued; // the current track comes from _userQueue: _pos is still on the track that was playing before it
     int _loadToken;
     int _failures;
     bool _wantPlay;
+    bool _loadFailed; // the current track could not be opened while paused: play has to try it again
     double _pendingSeek;
 
     /// <summary>A Spotify track shown again after a restart but not started: pressing play starts it from here.</summary>
@@ -55,8 +57,10 @@ public sealed class PlayerService : ObservableObject, IDisposable
     bool _mixed;
     int _endedToken = -1; // the load whose end has already been acted on, so one end advances once
 
-    /// <summary>The Spotify URI of what is playing from (album, playlist, artist), or null for a list of tracks.</summary>
+    /// <summary>The Spotify URI of what is playing from (album, playlist, artist), the key of a local playlist, or null for a list of tracks.</summary>
     public string? ContextUri => _spotifyContextUri;
+
+    public static bool IsSpotifyUri(string? uri) => uri?.StartsWith("spotify:", StringComparison.Ordinal) == true;
 
     void SetContextUri(string? uri)
     {
@@ -334,10 +338,13 @@ public sealed class PlayerService : ObservableObject, IDisposable
         get => _volume;
         set
         {
+            var asked = value;
             value = Math.Clamp(value, 0, 100);
-            if (!Set(ref _volume, value)) return;
+            // Turning the volume up while muted brings the sound back, even at 100 % where there is nothing to turn up.
+            var unmute = _muted && value > 0 && (value != _volume || asked > value);
+            if (!Set(ref _volume, value) && !unmute) return;
             _mp.Volume = VolumeCurve.Gain(value);
-            if (value > 0 && _muted) { _muted = false; _mp.IsMuted = false; OnPropertyChanged(nameof(IsMuted)); }
+            if (unmute) { _muted = false; _mp.IsMuted = false; OnPropertyChanged(nameof(IsMuted)); }
             OnPropertyChanged(nameof(VolumeGlyph));
             PushSpotifyVolume();
         }
@@ -480,7 +487,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
         }
 
         LeaveSpotifyMode();
-        SetContextUri(null);
+        SetContextUri(IsSpotifyUri(contextUri) ? null : contextUri); // no Spotify source is playing, whatever page this came from
         _context = tracks.Where(t => !t.IsSpotify).ToList();
         ContextName = name;
         BuildOrder(Math.Max(0, _context.IndexOf(tracks[start])));
@@ -562,6 +569,13 @@ public sealed class PlayerService : ObservableObject, IDisposable
             return;
         }
         if (_current == null) return;
+        if (_loadFailed)
+        {
+            var at = _position;
+            _position = 0; // it was only shown there, not listened to: the history must not count it
+            _ = LoadAsync(_current, true, at, _currentQueued);
+            return;
+        }
         if (IsPlaying) { _wantPlay = false; _mp.Pause(); }
         else { _wantPlay = true; _mp.Play(); }
     }
@@ -590,9 +604,12 @@ public sealed class PlayerService : ObservableObject, IDisposable
     {
         if (_spotifyMode && !_mixed && _spotify != null) { _ = Run(SpotifyStepAsync(next: false)); return; }
         if (_position > 3 || _context.Count == 0) { Seek(0); return; }
-        if (_pos > 0) _pos--;
-        else if (_repeat == RepeatMode.All) _pos = _order.Count - 1;
-        else { Seek(0); return; }
+        if (!_currentQueued) // a queued track leaves _pos on the one it came after, which is where to go back to
+        {
+            if (_pos > 0) _pos--;
+            else if (_repeat == RepeatMode.All) _pos = _order.Count - 1;
+            else { Seek(0); return; }
+        }
         _ = LoadAsync(_context[_order[_pos]], true);
     }
 
@@ -680,7 +697,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
         {
             var t = _userQueue[n - 1];
             _userQueue.RemoveRange(0, n);
-            _ = LoadAsync(t, true);
+            _ = LoadAsync(t, true, queued: true);
             return;
         }
         int skip = n - _userQueue.Count;
@@ -944,7 +961,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
     {
         if (auto && _repeat == RepeatMode.One && _current != null)
         {
-            if (_mixed && _current.IsSpotify) { _ = LoadAsync(_current, true); return; }
+            if (_mixed && _current.IsSpotify) { _ = LoadAsync(_current, true, queued: _currentQueued); return; }
             Seek(0);
             _mp.Play();
             return;
@@ -953,7 +970,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
         {
             var t = _userQueue[0];
             _userQueue.RemoveAt(0);
-            _ = LoadAsync(t, true);
+            _ = LoadAsync(t, true, queued: true);
             return;
         }
         if (_context.Count == 0) return;
@@ -973,20 +990,29 @@ public sealed class PlayerService : ObservableObject, IDisposable
     void OnFailed(string message)
     {
         if (_spotifyMode) return;
-        System.Diagnostics.Debug.WriteLine("Playback failed: " + message);
-        if (++_failures < 5) Advance(auto: true);
-        else { _failures = 0; _wantPlay = false; IsPlaying = false; }
+        ErrorLog.Write("Playback failed", $"{_current?.Path}: {message}");
+        _mp.Source = null; // or the track before it would play on under this one's name
+        // Only shown, not played (restored after a restart, for instance): moving on would start the music unasked.
+        if (!_wantPlay) { _loadFailed = true; _failures = 0; return; }
+        Error?.Invoke(Loc.T("player.cannot_play", _current?.Title ?? ""));
+        if (++_failures < 5) Advance(auto: false); // as if skipped: "repeat one" must not start it again
+        else { _failures = 0; _wantPlay = false; _loadFailed = true; IsPlaying = false; }
     }
 
-    async Task LoadAsync(Track t, bool play, double startAt = 0)
+    async Task LoadAsync(Track t, bool play, double startAt = 0, bool queued = false)
     {
         int token = ++_loadToken;
+        _currentQueued = queued;
         _wantPlay = play;
+        _loadFailed = false;
         _pendingSeek = startAt;
         FinishCurrent();
 
         // Reset position before the duration so the slider never coerces a stale position onto the new track.
-        _position = startAt;
+        // The Spotify clock restarts too: left on the previous track, it read past the end of any shorter one, and
+        // Tick's safety net then skipped track after track until Spotify reported the new one (issue #54).
+        _position = _posBase = startAt;
+        _posAtUtc = DateTime.UtcNow;
         NotifyPosition();
         Current = t;
         DurationSec = t.DurationSec;

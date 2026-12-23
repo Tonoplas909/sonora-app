@@ -29,7 +29,7 @@ public sealed class LibraryEntry : ObservableObject
         LocalLikedSource => "localLiked",
         AllTracksSource => "allTracks",
         SpotifyPlaylist p => p.Uri,
-        Playlist p => "playlist:" + p.Id,
+        Playlist p => p.Key,
         Album a => a.Uri ?? "album:" + a.Key,
         Artist a => a.Uri ?? "artist:" + a.Name,
         _ => Title,
@@ -118,7 +118,7 @@ public sealed class MainViewModel : ObservableObject
     UpdatesViewModel? _updates;
 
     /// <summary>Live lyrics for the track playing in <see cref="Player"/> (created on first use, i.e. when its panel is shown).</summary>
-    public LyricsViewModel Lyrics => _lyrics ??= new LyricsViewModel(Player, _lyricsService);
+    public LyricsViewModel Lyrics => _lyrics ??= new LyricsViewModel(Player, _lyricsService, () => State.Features.Lyrics);
     LyricsViewModel? _lyrics;
 
     public MainViewModel(Dispatcher dispatcher)
@@ -175,7 +175,7 @@ public sealed class MainViewModel : ObservableObject
         OpenLocalPlaylistCommand = new RelayCommand(p => { if (p is Playlist pl) OpenPlaylist(pl); });
         PlayLocalPlaylistCommand = new RelayCommand(p =>
         {
-            if (p is Playlist pl && pl.Paths.Select(Library.Get).OfType<Track>().ToList() is { Count: > 0 } tracks) PlayTracks(tracks, 0, pl.Name);
+            if (p is Playlist pl && pl.Paths.Select(Library.Get).OfType<Track>().ToList() is { Count: > 0 } tracks) PlayTracks(tracks, 0, pl.Name, contextUri: pl.Key);
         });
         PlayAlbumCommand = new RelayCommand(p => { if (p is Album a) PlayAlbum(a); });
         PlayArtistCommand = new RelayCommand(p => { if (p is Artist a) PlayArtist(a); });
@@ -266,6 +266,7 @@ public sealed class MainViewModel : ObservableObject
         private set
         {
             if (!Set(ref _page, value)) return;
+            CancelShortcutCapture();
             if (value is not SearchPage && _searchText.Length > 0)
             {
                 _searchText = "";
@@ -599,7 +600,9 @@ public sealed class MainViewModel : ObservableObject
         }
         foreach (var f in State.Folders) Folders.Add(f);
         foreach (var p in State.Liked) _liked.Add(p);
+        LikedDates.Backfill(State.Liked, State.LikedAt, f => File.Exists(f) ? File.GetCreationTimeUtc(f).Ticks : 0);
         foreach (var p in State.Playlists) Playlists.Add(p);
+        Layout.SetAvailable(Sonora.Appearance.Layout.PanelIds.Lyrics, State.Features.Lyrics);
         Player.Volume = State.Volume;
         Player.Shuffle = State.Shuffle;
         Player.Repeat = State.Repeat;
@@ -700,7 +703,7 @@ public sealed class MainViewModel : ObservableObject
             t.IsLiked = _liked.Contains(t.Path);
             t.CustomArt = State.TrackCovers.GetValueOrDefault(t.Path);
         }
-        RefreshPlaylistArt();
+        RefreshPlaylists();
         RefreshLibraryEntries();
         OnPropertyChanged(nameof(Stats));
     }
@@ -714,7 +717,7 @@ public sealed class MainViewModel : ObservableObject
         catch (OperationCanceledException) { return; }
         foreach (var ar in Library.Artists)
             ar.ArtPath ??= ar.Albums.Select(a => a.ArtPath).FirstOrDefault(p => p != null);
-        RefreshPlaylistArt();
+        RefreshPlaylists();
     }
 
     /// <summary>
@@ -729,9 +732,9 @@ public sealed class MainViewModel : ObservableObject
             if (r.Uri.Length > 0) { RestoreSpotifyTrack(r); return; }
             if (r.Path.Length > 0 && Library.Get(r.Path) is { } local)
             {
-                var ctx = LocalContext(r.ContextName, local);
+                var ctx = LocalContext(r.ContextName, r.ContextUri, local);
                 Player.PlayContext(ctx, Math.Max(0, ctx.IndexOf(local)), r.ContextName.Length > 0 ? r.ContextName : local.Album,
-                    autoplay: false, startAt: ResumeStart(r.PositionSec, local.DurationSec));
+                    autoplay: false, contextUri: r.ContextUri, startAt: ResumeStart(r.PositionSec, local.DurationSec));
                 return;
             }
         }
@@ -748,13 +751,14 @@ public sealed class MainViewModel : ObservableObject
         Player.RestoreSpotify(track, r.ContextUri, r.ContextName, ResumeStart(r.PositionSec, r.DurationSec));
     }
 
-    /// <summary>The list a local track was played from, found again by name; its album when that list is gone.</summary>
-    List<Track> LocalContext(string name, Track track)
+    /// <summary>The list a local track was played from, found again by its key or its name; its album when that list is gone.</summary>
+    List<Track> LocalContext(string name, string? key, Track track)
     {
         List<Track>? list = null;
-        if (Loc.MatchesAnyLanguage("library.all_tracks", name)) list = Library.Tracks.ToList();
-        else if (Playlists.FirstOrDefault(p => p.Name == name) is { } playlist)
-            list = playlist.Paths.Select(Library.Get).OfType<Track>().ToList();
+        var playlist = Playlists.FirstOrDefault(p => p.Key == key);
+        if (playlist == null && Loc.MatchesAnyLanguage("library.all_tracks", name)) list = Library.Tracks.ToList();
+        else if (playlist == null && Loc.MatchesAnyLanguage("library.liked_songs", name)) list = LikedSongs([]).Tracks;
+        else if ((playlist ?? Playlists.FirstOrDefault(p => p.Name == name)) is { } found) list = PlaylistTracks(found).Tracks;
         return list != null && list.Contains(track) ? list : track.AlbumRef?.Tracks ?? [track];
     }
 
@@ -1044,6 +1048,7 @@ public sealed class MainViewModel : ObservableObject
             case HomePage: CurrentPage = new HomePage(this); break;
             case AlbumsPage: CurrentPage = new AlbumsPage(this); break;
             case ArtistsPage: CurrentPage = new ArtistsPage(this); break;
+            case PlaylistsPage: CurrentPage = new PlaylistsPage(this); break;
             case TracksPage { ContextUri: null } tp: _ = tp.Reload(); break;
             case SearchPage sp: sp.Run(); break;
             case DiscoverPage: CurrentPage = new DiscoverPage(this); break;
@@ -1079,20 +1084,36 @@ public sealed class MainViewModel : ObservableObject
     public void OpenLiked()
     {
         if (Spotify.IsConnected)
-            Navigate(new TracksPage(this, "Playlist", Loc.T("library.liked_songs"), Liked, "", "", () => State.Liked.Select(Library.Get).OfType<Track>().Concat(Spotify.LikedTracks)) // files liked in Sonora first: Spotify keeps none among its own
+            Navigate(new TracksPage(this, "Playlist", Loc.T("library.liked_songs"), Liked, "", "", () => Task.FromResult(LikedSongs(Spotify.LikedTracks)))
             { IsSpecial = true, ContextUri = Spotify.LikedContextUri });
         else
             OpenLocalLiked();
     }
 
     public void OpenLocalLiked() => Navigate(new TracksPage(this, "Playlist", Loc.T("library.liked_songs"),
-        LocalLiked, "", "", () => State.Liked.Select(Library.Get).OfType<Track>()) { IsSpecial = true });
+        LocalLiked, "", "", () => Task.FromResult(LikedSongs([]))) { IsSpecial = true });
+
+    /// <summary>The files liked in Sonora (Spotify keeps none among its own) and the given Spotify songs, the last one liked first.</summary>
+    PlaylistContent LikedSongs(IEnumerable<Track> spotify)
+    {
+        var songs = State.Liked.Select(Library.Get).OfType<Track>().Select(t => (Track: t, At: State.LikedAt.GetValueOrDefault(t.Path)))
+            .Concat(spotify.Select(t => (Track: t, At: Spotify.LikedAt(t))))
+            .OrderByDescending(s => s.At).ToList(); // stable: songs with the same date, or none, keep their order
+        return new PlaylistContent(songs.Select(s => s.Track).ToList(), songs.Select(s => s.At).ToList());
+    }
 
     public void OpenAllTracks() => Navigate(new TracksPage(this, "Bibliothèque", Loc.T("library.all_tracks"), AllTracks, "", "",
         () => Library.Tracks));
 
     public void OpenPlaylist(Playlist p) => Navigate(new TracksPage(this, "Playlist", p.Name, p, "", "",
-        () => p.Paths.Select(Library.Get).OfType<Track>()) { Playlist = p }.RememberSort());
+        () => Task.FromResult(PlaylistTracks(p))) { Playlist = p }.RememberSort());
+
+    /// <summary>The tracks of a local playlist the library knows, each with its position among all the entries.</summary>
+    PlaylistContent PlaylistTracks(Playlist p)
+    {
+        var known = p.Paths.Select((path, position) => (Track: Library.Get(path), Position: position)).Where(e => e.Track != null).ToList();
+        return new PlaylistContent(known.Select(e => e.Track!).ToList(), Positions: known.Select(e => e.Position).ToList());
+    }
 
     public void OpenSpotifyPlaylist(SpotifyPlaylist p) => Navigate(new TracksPage(this, "Playlist", p.Name, p, "",
         string.IsNullOrEmpty(p.Owner) ? "" : p.Owner + " • ", async () => await ResolveLocalEntriesAsync(await Spotify.LoadPlaylistTracksAsync(p)))
@@ -1200,7 +1221,7 @@ public sealed class MainViewModel : ObservableObject
             Player.RefreshArtwork();
             _ = App.Themes?.OnTrackArtworkAsync(current.ArtPath);
         }
-        RefreshPlaylistArt();
+        RefreshPlaylists();
         ScheduleSave();
     }
 
@@ -1305,7 +1326,7 @@ public sealed class MainViewModel : ObservableObject
     {
         if (tracks.Count == 0)
         {
-            if (contextUri != null) Player.PlaySpotifyContext(contextUri, context);
+            if (PlayerService.IsSpotifyUri(contextUri)) Player.PlaySpotifyContext(contextUri!, context);
             return;
         }
         if (shuffle) Player.Shuffle = true;
@@ -1355,7 +1376,13 @@ public sealed class MainViewModel : ObservableObject
     public bool FeatureLyrics
     {
         get => State.Features.Lyrics;
-        set { if (State.Features.Lyrics != value) ApplyFeature(() => State.Features.Lyrics = value); }
+        set
+        {
+            if (State.Features.Lyrics == value) return;
+            ApplyFeature(() => State.Features.Lyrics = value);
+            Layout.SetAvailable(Sonora.Appearance.Layout.PanelIds.Lyrics, value);
+            _lyrics?.Reload();
+        }
     }
 
     public bool FeaturePodcasts
@@ -1597,6 +1624,12 @@ public sealed class MainViewModel : ObservableObject
     });
     ICommand? _resetShortcuts;
 
+    /// <summary>Stops waiting for a combination: the user has moved on without pressing one.</summary>
+    public void CancelShortcutCapture()
+    {
+        if (IsCapturingShortcut) ApplyCapturedShortcut(null);
+    }
+
     /// <summary>Takes the pressed combination for the action being rebound. Returns true when it did.</summary>
     public bool ApplyCapturedShortcut(string? gesture)
     {
@@ -1720,12 +1753,14 @@ public sealed class MainViewModel : ObservableObject
         if (_liked.Remove(t.Path))
         {
             State.Liked.Remove(t.Path);
+            State.LikedAt.Remove(t.Path);
             t.IsLiked = false;
         }
         else
         {
             _liked.Add(t.Path);
             State.Liked.Insert(0, t.Path);
+            State.LikedAt[t.Path] = DateTime.UtcNow.Ticks;
             t.IsLiked = true;
         }
         RefreshLibraryEntries();
@@ -1738,7 +1773,7 @@ public sealed class MainViewModel : ObservableObject
         var p = new Playlist { Name = Loc.T("playlist.default_name", Playlists.Count + 1) };
         if (first != null) p.Paths.Add(first.Path);
         Playlists.Add(p);
-        RefreshPlaylistArt();
+        RefreshPlaylists();
         RefreshLibraryEntries();
         ScheduleSave();
         return p;
@@ -2002,6 +2037,7 @@ public sealed class MainViewModel : ObservableObject
     {
         Playlists.Remove(p);
         if (CurrentPage is TracksPage tp && tp.Playlist == p) CurrentPage = new HomePage(this);
+        else if (CurrentPage is PlaylistsPage) RefreshCurrentPage();
         _back.RemoveAll(x => x is TracksPage t && t.Playlist == p);
         _forward.RemoveAll(x => x is TracksPage t && t.Playlist == p);
         RefreshLibraryEntries();
@@ -2010,17 +2046,22 @@ public sealed class MainViewModel : ObservableObject
 
     void PlaylistChanged(Playlist p)
     {
-        p.Touch();
-        RefreshPlaylistArt();
+        RefreshPlaylists();
         if (CurrentPage is TracksPage tp && tp.Playlist == p) _ = tp.Reload();
         RefreshLibraryEntries();
         ScheduleSave();
     }
 
-    void RefreshPlaylistArt()
+    /// <summary>What each local playlist shows of its files: a cover, and how many the library has.</summary>
+    void RefreshPlaylists()
     {
         foreach (var p in Playlists)
-            p.ArtPath = p.Paths.Select(Library.Get).Select(t => t?.ArtPath).FirstOrDefault(a => a != null);
+        {
+            var tracks = p.Paths.Select(Library.Get).ToList();
+            p.ArtPath = tracks.Select(t => t?.ArtPath).FirstOrDefault(a => a != null);
+            p.Missing = tracks.Count(t => t == null);
+            p.Touch();
+        }
     }
 
     void RefreshLibraryEntries()
