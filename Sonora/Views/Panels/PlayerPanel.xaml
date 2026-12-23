@@ -71,6 +71,9 @@
                 <DataTrigger Binding="{Binding IsLyricsVisible}" Value="True">
                     <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
                 </DataTrigger>
+                <DataTrigger Binding="{Binding FeatureLyrics}" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="MiniPlayerButton" TargetType="Button" BasedOn="{StaticResource IconButton}">

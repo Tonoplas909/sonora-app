@@ -118,7 +118,7 @@ public sealed class MainViewModel : ObservableObject
     UpdatesViewModel? _updates;
 
     /// <summary>Live lyrics for the track playing in <see cref="Player"/> (created on first use, i.e. when its panel is shown).</summary>
-    public LyricsViewModel Lyrics => _lyrics ??= new LyricsViewModel(Player, _lyricsService);
+    public LyricsViewModel Lyrics => _lyrics ??= new LyricsViewModel(Player, _lyricsService, () => State.Features.Lyrics);
     LyricsViewModel? _lyrics;
 
     public MainViewModel(Dispatcher dispatcher)
@@ -602,6 +602,7 @@ public sealed class MainViewModel : ObservableObject
         foreach (var p in State.Liked) _liked.Add(p);
         LikedDates.Backfill(State.Liked, State.LikedAt, f => File.Exists(f) ? File.GetCreationTimeUtc(f).Ticks : 0);
         foreach (var p in State.Playlists) Playlists.Add(p);
+        Layout.SetAvailable(Sonora.Appearance.Layout.PanelIds.Lyrics, State.Features.Lyrics);
         Player.Volume = State.Volume;
         Player.Shuffle = State.Shuffle;
         Player.Repeat = State.Repeat;
@@ -1375,7 +1376,13 @@ public sealed class MainViewModel : ObservableObject
     public bool FeatureLyrics
     {
         get => State.Features.Lyrics;
-        set { if (State.Features.Lyrics != value) ApplyFeature(() => State.Features.Lyrics = value); }
+        set
+        {
+            if (State.Features.Lyrics == value) return;
+            ApplyFeature(() => State.Features.Lyrics = value);
+            Layout.SetAvailable(Sonora.Appearance.Layout.PanelIds.Lyrics, value);
+            _lyrics?.Reload();
+        }
     }
 
     public bool FeaturePodcasts

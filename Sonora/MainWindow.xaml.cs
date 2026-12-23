@@ -345,7 +345,7 @@ public partial class MainWindow : Window
     void Display_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
-        foreach (var id in PanelIds.All.Where(p => p != PanelIds.Player)) // the player can't be hidden
+        foreach (var id in PanelIds.All.Where(p => p != PanelIds.Player && _vm.Layout.IsAvailable(p))) // the player can't be hidden
         {
             var panel = id;
             bool shown = DockLayoutOps.Find(_vm.Layout.Layout, panel) is { } at && !_vm.Layout.Layout.Zone(at.Zone).IsCollapsed;

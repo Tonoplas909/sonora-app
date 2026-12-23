@@ -29,8 +29,12 @@ public sealed class LyricsViewModel : ObservableObject
     List<LyricLine> _raw = [];
     List<LyricLineVm> _lines = [];
 
-    public LyricsViewModel(PlayerService player, LyricsService service)
+    readonly Func<bool> _enabled;
+
+    /// <param name="enabled">Whether the lyrics feature is on; while it is off nothing is looked up.</param>
+    public LyricsViewModel(PlayerService player, LyricsService service, Func<bool> enabled)
     {
+        _enabled = enabled;
         _player = player;
         _service = service;
         _player.PropertyChanged += OnPlayerPropertyChanged;
@@ -89,8 +93,9 @@ public sealed class LyricsViewModel : ObservableObject
         _lines = [];
         Plain = null;
         Instrumental = false;
-        IsLoading = true;
+        IsLoading = _enabled();
         Refresh();
+        if (!IsLoading) return;
 
         LyricsResult? result;
         try { result = await _service.GetAsync(track); }
