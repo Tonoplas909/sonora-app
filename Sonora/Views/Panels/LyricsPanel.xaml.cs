@@ -53,8 +53,9 @@ public partial class LyricsPanel : PanelView
     /// karaoke-style, instead of the jump-only-when-it-would-leave-the-viewport of ScrollIntoView.</summary>
     void FollowCurrentLine(int idx)
     {
-        if (DateTime.UtcNow < _manualUntil) return; // the reader is looking elsewhere in the lyrics
         _scroll ??= FindScrollViewer(LinesList);
+        if (_scroll != null && AutoScroll.IsScrolling(_scroll)) _manualUntil = DateTime.UtcNow + ManualScrollPause;
+        if (DateTime.UtcNow < _manualUntil) return; // the reader is looking elsewhere in the lyrics
         if (_scroll == null) { LinesList.ScrollIntoView(LinesList.Items[idx]); return; }
 
         LinesList.UpdateLayout(); // the new current line may have just grown (bold/larger): measure it after that
@@ -89,6 +90,7 @@ public partial class LyricsPanel : PanelView
         EventHandler? frame = null;
         frame = (_, _) =>
         {
+            if (AutoScroll.IsScrolling(scroll)) { StopScrollAnim(); return; }
             var t = (DateTime.UtcNow - startTime).TotalMilliseconds / durationMs;
             if (t >= 1) { scroll.ScrollToVerticalOffset(target); StopScrollAnim(); return; }
             var eased = 1 - Math.Pow(1 - t, 5); // ease-out quintic: a long, soft landing on the line

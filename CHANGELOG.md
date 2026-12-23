@@ -6,6 +6,7 @@ What changed in each version of Sonora, newest first. A stable version includes 
 
 **Added**
 - These patch notes, in the app: *What's new* in *Settings › Updates*, and in the card that offers an update.
+- Middle-click a page or a list, then move the pointer to scroll it, as in a browser.
 
 **Changed**
 - A file that cannot be played says so, and Sonora moves on to the next one ([#66](https://github.com/Tonoplas909/sonora-app/issues/66)).

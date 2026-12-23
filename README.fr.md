@@ -143,7 +143,7 @@ Tous sont réassignables dans *Paramètres › Raccourcis clavier*.
 | Lecture aléatoire | `Ctrl`+`S` | Mini-lecteur | `Ctrl`+`M` |
 | Répétition | `Ctrl`+`R` | Plein écran | `F11` |
 
-En plein écran, `S` envoie la vue sur l'écran suivant et `Échap` la quitte. Les boutons précédent / suivant de la souris naviguent entre les pages.
+En plein écran, `S` envoie la vue sur l'écran suivant et `Échap` la quitte. Les boutons précédent / suivant de la souris naviguent entre les pages. Un clic du milieu fait défiler la page vers le pointeur, comme dans un navigateur ; cliquez à nouveau pour arrêter, ou gardez le bouton enfoncé puis relâchez-le.
 
 ## Vos données et votre vie privée
 

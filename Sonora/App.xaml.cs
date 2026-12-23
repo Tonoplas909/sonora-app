@@ -27,6 +27,7 @@ public partial class App : Application
         // Scale every ScrollViewer's wheel scroll to a fixed, modest distance per event instead.
         EventManager.RegisterClassHandler(typeof(ScrollViewer), UIElement.PreviewMouseWheelEvent,
             new MouseWheelEventHandler(OnScrollViewerMouseWheel));
+        Sonora.Views.AutoScroll.Install(); // the middle button
         Sonora.Views.Motion.Install(); // press, menu and tooltip motion for every control
 
         var state = StateStore.LoadState();
