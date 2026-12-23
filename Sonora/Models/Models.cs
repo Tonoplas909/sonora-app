@@ -121,7 +121,7 @@ public sealed class Artist : ObservableObject
     string? _artPath;
     public string? ArtPath { get => _artPath; set => Set(ref _artPath, value); }
 
-    public string Subtitle => "Artiste";
+    public string Subtitle => Loc.T("kind.artist");
 }
 
 public sealed class Genre
