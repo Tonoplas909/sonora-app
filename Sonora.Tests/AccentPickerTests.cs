@@ -36,6 +36,26 @@ public class AccentPickerTests
         Assert.True(Argb.Contrast(r, s) >= 3.0);
     }
 
+    [Theory]
+    [InlineData("liquide")]
+    [InlineData("liquide-clair")]
+    public void EnsureContrast_ReadsOnGlassOverItsOwnHalos(string id)
+    {
+        var catalog = new ThemeCatalog(Path.Combine(Path.GetTempPath(), "sonora-no-themes"));
+        catalog.Load();
+        var theme = catalog.Get(id);
+        Assert.Equal(id, theme.Id);
+        Argb.TryParse(theme.Colors.Surface, out var surface);
+        Argb.TryParse(theme.Colors.Window, out var window);
+        for (int hue = 0; hue < 360; hue += 15)
+        {
+            var tint = AccentPicker.EnsureContrast(Argb.FromHsl(hue, 0.6, 0.5), surface);
+            var behind = LiquidGlass.Behind(surface, [window], tint, window.RelativeLuminance > 0.4);
+            var accent = AccentPicker.EnsureContrast(tint, behind);
+            Assert.All(behind, b => Assert.True(Argb.Contrast(accent, b) >= 3.0, $"hue {hue}"));
+        }
+    }
+
     [Fact]
     public void EnsureContrast_KeepsAlreadyGoodColor()
     {

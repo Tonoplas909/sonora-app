@@ -31,6 +31,14 @@ public readonly record struct Argb(byte A, byte R, byte G, byte B)
         }
     }
 
+    /// <summary>What this colour looks like laid over an opaque one.</summary>
+    public Argb Over(Argb below)
+    {
+        double a = A / 255.0;
+        byte Blend(byte top, byte bottom) => (byte)Math.Round(top * a + bottom * (1 - a));
+        return new Argb(255, Blend(R, below.R), Blend(G, below.G), Blend(B, below.B));
+    }
+
     public static double Contrast(Argb a, Argb b)
     {
         var la = a.RelativeLuminance;
