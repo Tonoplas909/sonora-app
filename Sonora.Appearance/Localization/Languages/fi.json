@@ -597,6 +597,8 @@
     "update.available": "Versio {0} on saatavilla.",
     "update.prompt": "Sonora {0} on saatavilla.",
     "update.later": "Myöhemmin",
+    "update.whats_new": "Uutta",
+    "update.notes_failed": "Versiotietoja ei voitu ladata: {0}",
     "update.check_failed": "Päivitysten tarkistus epäonnistui: {0}",
     "update.downloading": "Ladataan versiota {0}…",
     "update.installing": "Asennetaan… Sonora käynnistyy uudelleen (toisto keskeytyy uudelleenkäynnistyksen ajaksi).",

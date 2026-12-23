@@ -23,7 +23,7 @@ The workflow tests, publishes, packs with [Velopack](https://velopack.io) and cr
 
 The release notes are the commit subjects since the previous tag, so write them for a reader.
 
-[CHANGELOG.md](../CHANGELOG.md) is written by hand: add what users will notice under *Next version* in the pull request that changes it, and give that section its number and date before a stable release.
+[CHANGELOG.md](../CHANGELOG.md) is written by hand and shown in the app (*What's new*), where *Next version* takes the number of the build: add what users will notice under *Next version* in the pull request that changes it, and give that section its number and date before a stable release.
 
 ## Beta releases
 

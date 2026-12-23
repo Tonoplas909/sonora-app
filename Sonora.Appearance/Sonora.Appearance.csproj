@@ -9,6 +9,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Theming\BuiltIn\*.json" />
     <EmbeddedResource Include="Localization\Languages\*.json" />
+    <!-- The patch notes, shown in the app (PatchNotes.cs) -->
+    <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>
 
 </Project>

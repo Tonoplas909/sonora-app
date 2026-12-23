@@ -195,7 +195,7 @@ $env:SONORA_DATA_DIR = "$env:TEMP\sonora-demo\data"     # use a throwaway profil
 
 ## Patch notes
 
-What changed in each version, back to the first one: [CHANGELOG.md](CHANGELOG.md).
+What changed in each version, back to the first one: [CHANGELOG.md](CHANGELOG.md), also in the app under *Settings › Updates › What's new*.
 
 ## Contributing
 

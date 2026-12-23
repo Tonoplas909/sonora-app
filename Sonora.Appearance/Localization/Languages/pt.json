@@ -597,6 +597,8 @@
     "update.available": "A versão {0} está disponível.",
     "update.prompt": "O Sonora {0} está disponível.",
     "update.later": "Mais tarde",
+    "update.whats_new": "Novidades",
+    "update.notes_failed": "Não foi possível carregar as notas da versão: {0}",
     "update.check_failed": "Não foi possível procurar atualizações: {0}",
     "update.downloading": "A descarregar a versão {0}…",
     "update.installing": "A instalar… O Sonora vai reiniciar (a reprodução é interrompida durante o reinício).",

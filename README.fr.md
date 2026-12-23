@@ -195,7 +195,7 @@ $env:SONORA_DATA_DIR = "$env:TEMP\sonora-demo\data"     # utilise un profil jeta
 
 ## Notes de version
 
-Ce qui a changé à chaque version, depuis la première : [CHANGELOG.md](CHANGELOG.md) (en anglais).
+Ce qui a changé à chaque version, depuis la première : [CHANGELOG.md](CHANGELOG.md) (en anglais), aussi dans l'application : *Paramètres › Mises à jour › Nouveautés*.
 
 ## Contribuer
 

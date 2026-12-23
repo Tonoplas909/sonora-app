@@ -4,6 +4,9 @@ What changed in each version of Sonora, newest first. A stable version includes 
 
 ## Next version
 
+**Added**
+- These patch notes, in the app: *What's new* in *Settings › Updates*, and in the card that offers an update.
+
 **Changed**
 - A file that cannot be played says so, and Sonora moves on to the next one ([#66](https://github.com/Tonoplas909/sonora-app/issues/66)).
 - Clearing the listening history asks first ([#58](https://github.com/Tonoplas909/sonora-app/issues/58)).

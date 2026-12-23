@@ -597,6 +597,8 @@
     "update.available": "Versie {0} is beschikbaar.",
     "update.prompt": "Sonora {0} is beschikbaar.",
     "update.later": "Later",
+    "update.whats_new": "Wat is er nieuw",
+    "update.notes_failed": "Kon de release-opmerkingen niet laden: {0}",
     "update.check_failed": "Kon niet op updates controleren: {0}",
     "update.downloading": "Versie {0} downloaden…",
     "update.installing": "Bezig met installeren… Sonora wordt opnieuw gestart (het afspelen wordt tijdens het herstarten onderbroken).",

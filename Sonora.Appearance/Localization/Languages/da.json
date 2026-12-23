@@ -597,6 +597,8 @@
     "update.available": "Version {0} er tilgængelig.",
     "update.prompt": "Sonora {0} er tilgængelig.",
     "update.later": "Senere",
+    "update.whats_new": "Nyheder",
+    "update.notes_failed": "Versionsnoterne kunne ikke indlæses: {0}",
     "update.check_failed": "Kunne ikke søge efter opdateringer: {0}",
     "update.downloading": "Henter version {0}…",
     "update.installing": "Installerer… Sonora genstarter (afspilningen afbrydes under genstarten).",
