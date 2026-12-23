@@ -34,6 +34,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
     List<int> _order = [];
     int _pos = -1;
     readonly List<Track> _userQueue = [];
+    bool _currentQueued; // the current track comes from _userQueue: _pos is still on the track that was playing before it
     int _loadToken;
     int _failures;
     bool _wantPlay;
@@ -567,7 +568,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
         {
             var at = _position;
             _position = 0; // it was only shown there, not listened to: the history must not count it
-            _ = LoadAsync(_current, true, at);
+            _ = LoadAsync(_current, true, at, _currentQueued);
             return;
         }
         if (IsPlaying) { _wantPlay = false; _mp.Pause(); }
@@ -598,9 +599,12 @@ public sealed class PlayerService : ObservableObject, IDisposable
     {
         if (_spotifyMode && !_mixed && _spotify != null) { _ = Run(SpotifyStepAsync(next: false)); return; }
         if (_position > 3 || _context.Count == 0) { Seek(0); return; }
-        if (_pos > 0) _pos--;
-        else if (_repeat == RepeatMode.All) _pos = _order.Count - 1;
-        else { Seek(0); return; }
+        if (!_currentQueued) // a queued track leaves _pos on the one it came after, which is where to go back to
+        {
+            if (_pos > 0) _pos--;
+            else if (_repeat == RepeatMode.All) _pos = _order.Count - 1;
+            else { Seek(0); return; }
+        }
         _ = LoadAsync(_context[_order[_pos]], true);
     }
 
@@ -688,7 +692,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
         {
             var t = _userQueue[n - 1];
             _userQueue.RemoveRange(0, n);
-            _ = LoadAsync(t, true);
+            _ = LoadAsync(t, true, queued: true);
             return;
         }
         int skip = n - _userQueue.Count;
@@ -952,7 +956,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
     {
         if (auto && _repeat == RepeatMode.One && _current != null)
         {
-            if (_mixed && _current.IsSpotify) { _ = LoadAsync(_current, true); return; }
+            if (_mixed && _current.IsSpotify) { _ = LoadAsync(_current, true, queued: _currentQueued); return; }
             Seek(0);
             _mp.Play();
             return;
@@ -961,7 +965,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
         {
             var t = _userQueue[0];
             _userQueue.RemoveAt(0);
-            _ = LoadAsync(t, true);
+            _ = LoadAsync(t, true, queued: true);
             return;
         }
         if (_context.Count == 0) return;
@@ -988,9 +992,10 @@ public sealed class PlayerService : ObservableObject, IDisposable
         else { _failures = 0; _wantPlay = false; _loadFailed = true; IsPlaying = false; }
     }
 
-    async Task LoadAsync(Track t, bool play, double startAt = 0)
+    async Task LoadAsync(Track t, bool play, double startAt = 0, bool queued = false)
     {
         int token = ++_loadToken;
+        _currentQueued = queued;
         _wantPlay = play;
         _loadFailed = false;
         _pendingSeek = startAt;
