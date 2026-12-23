@@ -266,6 +266,7 @@ public sealed class MainViewModel : ObservableObject
         private set
         {
             if (!Set(ref _page, value)) return;
+            CancelShortcutCapture();
             if (value is not SearchPage && _searchText.Length > 0)
             {
                 _searchText = "";
@@ -1614,6 +1615,12 @@ public sealed class MainViewModel : ObservableObject
         ReportError(Loc.T("shortcut.reset_done"));
     });
     ICommand? _resetShortcuts;
+
+    /// <summary>Stops waiting for a combination: the user has moved on without pressing one.</summary>
+    public void CancelShortcutCapture()
+    {
+        if (IsCapturingShortcut) ApplyCapturedShortcut(null);
+    }
 
     /// <summary>Takes the pressed combination for the action being rebound. Returns true when it did.</summary>
     public bool ApplyCapturedShortcut(string? gesture)

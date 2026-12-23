@@ -81,6 +81,7 @@ public partial class MainWindow : Window
             // Back from the browser sign-in: bring Sonora to the front.
             if (e.PropertyName == nameof(MainViewModel.ShowLoginGate) && !_vm.ShowLoginGate) Activate();
         };
+        Deactivated += (_, _) => _vm.CancelShortcutCapture();
         // "Now playing" bubble: only when Sonora is not the window in front, and never in snapshot mode.
         if (!snapshot)
         {
@@ -480,6 +481,7 @@ public partial class MainWindow : Window
     void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         _focusFromKeyboard = false;
+        _vm.CancelShortcutCapture(); // before the click does its work, so clicking another shortcut starts on that one
         if (_vm.ShowLoginGate) return;
         if (e.ChangedButton == MouseButton.XButton1) { _vm.NavigateBack(); e.Handled = true; }
         else if (e.ChangedButton == MouseButton.XButton2) { _vm.NavigateForward(); e.Handled = true; }
