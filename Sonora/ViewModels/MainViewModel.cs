@@ -701,7 +701,7 @@ public sealed class MainViewModel : ObservableObject
             t.IsLiked = _liked.Contains(t.Path);
             t.CustomArt = State.TrackCovers.GetValueOrDefault(t.Path);
         }
-        RefreshPlaylistArt();
+        RefreshPlaylists();
         RefreshLibraryEntries();
         OnPropertyChanged(nameof(Stats));
     }
@@ -715,7 +715,7 @@ public sealed class MainViewModel : ObservableObject
         catch (OperationCanceledException) { return; }
         foreach (var ar in Library.Artists)
             ar.ArtPath ??= ar.Albums.Select(a => a.ArtPath).FirstOrDefault(p => p != null);
-        RefreshPlaylistArt();
+        RefreshPlaylists();
     }
 
     /// <summary>
@@ -1102,7 +1102,14 @@ public sealed class MainViewModel : ObservableObject
         () => Library.Tracks));
 
     public void OpenPlaylist(Playlist p) => Navigate(new TracksPage(this, "Playlist", p.Name, p, "", "",
-        () => p.Paths.Select(Library.Get).OfType<Track>()) { Playlist = p }.RememberSort());
+        () => Task.FromResult(PlaylistTracks(p))) { Playlist = p }.RememberSort());
+
+    /// <summary>The tracks of a local playlist the library knows, each with its position among all the entries.</summary>
+    PlaylistContent PlaylistTracks(Playlist p)
+    {
+        var known = p.Paths.Select((path, position) => (Track: Library.Get(path), Position: position)).Where(e => e.Track != null).ToList();
+        return new PlaylistContent(known.Select(e => e.Track!).ToList(), Positions: known.Select(e => e.Position).ToList());
+    }
 
     public void OpenSpotifyPlaylist(SpotifyPlaylist p) => Navigate(new TracksPage(this, "Playlist", p.Name, p, "",
         string.IsNullOrEmpty(p.Owner) ? "" : p.Owner + " • ", async () => await ResolveLocalEntriesAsync(await Spotify.LoadPlaylistTracksAsync(p)))
@@ -1210,7 +1217,7 @@ public sealed class MainViewModel : ObservableObject
             Player.RefreshArtwork();
             _ = App.Themes?.OnTrackArtworkAsync(current.ArtPath);
         }
-        RefreshPlaylistArt();
+        RefreshPlaylists();
         ScheduleSave();
     }
 
@@ -1750,7 +1757,7 @@ public sealed class MainViewModel : ObservableObject
         var p = new Playlist { Name = Loc.T("playlist.default_name", Playlists.Count + 1) };
         if (first != null) p.Paths.Add(first.Path);
         Playlists.Add(p);
-        RefreshPlaylistArt();
+        RefreshPlaylists();
         RefreshLibraryEntries();
         ScheduleSave();
         return p;
@@ -2022,17 +2029,22 @@ public sealed class MainViewModel : ObservableObject
 
     void PlaylistChanged(Playlist p)
     {
-        p.Touch();
-        RefreshPlaylistArt();
+        RefreshPlaylists();
         if (CurrentPage is TracksPage tp && tp.Playlist == p) _ = tp.Reload();
         RefreshLibraryEntries();
         ScheduleSave();
     }
 
-    void RefreshPlaylistArt()
+    /// <summary>What each local playlist shows of its files: a cover, and how many the library has.</summary>
+    void RefreshPlaylists()
     {
         foreach (var p in Playlists)
-            p.ArtPath = p.Paths.Select(Library.Get).Select(t => t?.ArtPath).FirstOrDefault(a => a != null);
+        {
+            var tracks = p.Paths.Select(Library.Get).ToList();
+            p.ArtPath = tracks.Select(t => t?.ArtPath).FirstOrDefault(a => a != null);
+            p.Missing = tracks.Count(t => t == null);
+            p.Touch();
+        }
     }
 
     void RefreshLibraryEntries()

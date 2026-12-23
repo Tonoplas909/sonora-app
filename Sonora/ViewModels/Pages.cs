@@ -162,6 +162,7 @@ public sealed class TracksPage : PageViewModel
     readonly string _subtitlePrefix;
     List<Track> _all = [];
     List<long>? _added; // when each of _all was added, where the source says; null: the order of the list is the order of addition
+    List<int>? _positions; // where each track sits in the playlist, when that is not its place in _all
     int _loadVersion;
 
     public TracksPage(MainViewModel main, string kind, string header, object? artSource, string glyph,
@@ -327,7 +328,7 @@ public sealed class TracksPage : PageViewModel
         var shown = ListQuery.Apply(Enumerable.Range(0, _all.Count).ToList(), _filter, _sort.Key, _sortDescending,
             i => _all[i].Title, i => _all[i].Artist, i => _all[i].Album, i => _all[i].DurationSec,
             i => _added != null && i < _added.Count ? _added[i] : i);
-        Rows = shown.Select((i, n) => new TrackRow(n + 1, _all[i], i)).ToList();
+        Rows = shown.Select((i, n) => new TrackRow(n + 1, _all[i], _positions?[i] ?? i)).ToList();
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(EmptyText));
     }
@@ -342,6 +343,7 @@ public sealed class TracksPage : PageViewModel
             if (version != _loadVersion) return;
             var tracks = _all = content.Tracks;
             _added = content.Added;
+            _positions = content.Positions;
             Subtitle = $"{_subtitlePrefix}{Loc.Count("count.tracks", tracks.Count)}, {Fmt.Total(tracks)}";
             Error = null;
             Apply();
