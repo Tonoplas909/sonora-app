@@ -53,7 +53,7 @@ You need your own Spotify developer application and a Premium account, as descri
 
 Texts are not written in the XAML or the C#: they are keys (`{loc:T nav.home}`, `Loc.T("nav.home")`) looked up in `Sonora.Appearance/Localization/Languages/*.json`. Add a key to every file when you add text; the tests tell you what is missing.
 
-Releases are made by pushing a tag; [docs/RELEASING.md](docs/RELEASING.md) explains how, and how the in-app updates work.
+Merging an app change into `main` publishes a beta automatically; stable releases are started from the Release workflow. [docs/RELEASING.md](docs/RELEASING.md) explains both, and how the in-app updates work.
 
 Themes are data: the built-in ones are JSON files in `Sonora.Appearance/Theming/BuiltIn/` registered in `ThemeCatalog.cs`. Adding a colour palette to an existing style is just a new JSON file plus its id in that list and in the two tests that enumerate the built-in themes. The design notes in [`docs/design/`](docs/design) explain why things are the way they are (in French).
 
@@ -72,7 +72,7 @@ Views: `home`, `albums`, `artists`, `album`, `all`, `play`, `search:<text>`, `di
 
 - C# with nullable reference types on, 4-space indentation, file-scoped namespaces as in the existing code.
 - Comments explain **why**, in English. They are for the next reader, so say what is surprising or what would break if it changed.
-- User-facing text is French for now; keep it consistent with the surrounding wording.
+- User-facing text goes in every language file, never in the code (see above); keep it consistent with the surrounding wording.
 - Keep the app **light**. Sonora is proud of a small footprint: avoid per-frame work, large decoded images and always-on timers. If you add something heavy, say what it costs.
 - No new dependency without a good reason; mention its license in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
