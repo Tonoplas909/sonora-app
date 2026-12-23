@@ -754,6 +754,7 @@ public sealed class MainViewModel : ObservableObject
     {
         List<Track>? list = null;
         if (Loc.MatchesAnyLanguage("library.all_tracks", name)) list = Library.Tracks.ToList();
+        else if (Loc.MatchesAnyLanguage("library.liked_songs", name)) list = LikedSongs([]).Tracks;
         else if (Playlists.FirstOrDefault(p => p.Name == name) is { } playlist)
             list = playlist.Paths.Select(Library.Get).OfType<Track>().ToList();
         return list != null && list.Contains(track) ? list : track.AlbumRef?.Tracks ?? [track];
