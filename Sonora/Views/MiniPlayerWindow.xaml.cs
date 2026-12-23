@@ -14,6 +14,8 @@ public partial class MiniPlayerWindow : Window
 {
     static MiniPlayerWindow? _open;
 
+    public static bool IsOpen => _open != null;
+
     readonly Window _main;
 
     MiniPlayerWindow(MainViewModel vm, Window main)
@@ -42,6 +44,7 @@ public partial class MiniPlayerWindow : Window
     public static void Toggle(MainViewModel vm, Window main)
     {
         if (_open != null) { _open.Close(); return; }
+        TrackToastWindow.HideIfOpen();
         _open = new MiniPlayerWindow(vm, main);
         _open.Show();
         main.Hide();
