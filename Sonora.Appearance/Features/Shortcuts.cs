@@ -110,6 +110,24 @@ public sealed class Shortcuts
     public static string Build(bool ctrl, bool alt, bool shift, string keyName) =>
         Normalize((ctrl ? "Ctrl+" : "") + (alt ? "Alt+" : "") + (shift ? "Shift+" : "") + keyName);
 
+    /// <summary>
+    /// True for a gesture a text box needs for itself: typing (capitals and AltGr characters included), moving and
+    /// selecting by word, erasing by word, and the clipboard. Such a gesture is not a shortcut while text is edited.
+    /// </summary>
+    public static bool EditsText(string? gesture)
+    {
+        var g = Normalize(gesture);
+        if (g.Length == 0) return false;
+        var key = g[(g.LastIndexOf('+') + 1)..];
+        bool ctrl = g.StartsWith("Ctrl+", StringComparison.Ordinal), alt = g.Contains("Alt+", StringComparison.Ordinal);
+        if (ctrl && alt) return true; // AltGr
+        if (alt) return false;
+        if (ctrl)
+            return key is "Left" or "Right" or "Home" or "End" or "Back" or "Delete" or "Insert"
+                or "A" or "C" or "V" or "X" or "Y" or "Z";
+        return !(key.Length > 1 && key[0] == 'F' && key[1..].All(char.IsAsciiDigit)); // F1 to F24 type nothing
+    }
+
     /// <summary>Removes bindings for actions that no longer exist, and normalises what is left.</summary>
     public void Repair()
     {

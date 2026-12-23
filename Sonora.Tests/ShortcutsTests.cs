@@ -88,4 +88,25 @@ public class ShortcutsTests
         Assert.Equal(gestures.Count, gestures.Distinct().Count());
         Assert.All(gestures, g => Assert.Equal(g, Shortcuts.Normalize(g)));
     }
+
+    [Theory]
+    [InlineData("A")]
+    [InlineData("Space")]
+    [InlineData("Shift+A")]
+    [InlineData("Shift+Left")]
+    [InlineData("Ctrl+Left")]
+    [InlineData("Ctrl+Shift+Right")]
+    [InlineData("Ctrl+Back")]
+    [InlineData("Ctrl+V")]
+    [InlineData("Ctrl+Alt+E")]
+    public void EditsText_KeepsTypingForTheTextBox(string gesture) => Assert.True(Shortcuts.EditsText(gesture));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("F11")]
+    [InlineData("Shift+F3")]
+    [InlineData("Ctrl+Up")]
+    [InlineData("Ctrl+L")]
+    [InlineData("Alt+Left")]
+    public void EditsText_LeavesTheOthersToThePlayer(string gesture) => Assert.False(Shortcuts.EditsText(gesture));
 }

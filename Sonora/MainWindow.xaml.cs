@@ -407,8 +407,8 @@ public partial class MainWindow : Window
             Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
             key.ToString());
 
-        // A bare letter or Space belongs to whatever is being typed into, not to the player.
-        if (inText && Keyboard.Modifiers == ModifierKeys.None) return false;
+        // What is being typed into comes before the player: letters, Space, moving by word, the clipboard.
+        if (inText && Shortcuts.EditsText(gesture)) return false;
 
         var p = _vm.Player;
         switch (_vm.State.Features.Shortcuts.ActionFor(gesture))
