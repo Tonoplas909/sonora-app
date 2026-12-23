@@ -29,7 +29,7 @@ public sealed class LibraryEntry : ObservableObject
         LocalLikedSource => "localLiked",
         AllTracksSource => "allTracks",
         SpotifyPlaylist p => p.Uri,
-        Playlist p => "playlist:" + p.Id,
+        Playlist p => p.Key,
         Album a => a.Uri ?? "album:" + a.Key,
         Artist a => a.Uri ?? "artist:" + a.Name,
         _ => Title,
@@ -175,7 +175,7 @@ public sealed class MainViewModel : ObservableObject
         OpenLocalPlaylistCommand = new RelayCommand(p => { if (p is Playlist pl) OpenPlaylist(pl); });
         PlayLocalPlaylistCommand = new RelayCommand(p =>
         {
-            if (p is Playlist pl && pl.Paths.Select(Library.Get).OfType<Track>().ToList() is { Count: > 0 } tracks) PlayTracks(tracks, 0, pl.Name);
+            if (p is Playlist pl && pl.Paths.Select(Library.Get).OfType<Track>().ToList() is { Count: > 0 } tracks) PlayTracks(tracks, 0, pl.Name, contextUri: pl.Key);
         });
         PlayAlbumCommand = new RelayCommand(p => { if (p is Album a) PlayAlbum(a); });
         PlayArtistCommand = new RelayCommand(p => { if (p is Artist a) PlayArtist(a); });
@@ -730,9 +730,9 @@ public sealed class MainViewModel : ObservableObject
             if (r.Uri.Length > 0) { RestoreSpotifyTrack(r); return; }
             if (r.Path.Length > 0 && Library.Get(r.Path) is { } local)
             {
-                var ctx = LocalContext(r.ContextName, local);
+                var ctx = LocalContext(r.ContextName, r.ContextUri, local);
                 Player.PlayContext(ctx, Math.Max(0, ctx.IndexOf(local)), r.ContextName.Length > 0 ? r.ContextName : local.Album,
-                    autoplay: false, startAt: ResumeStart(r.PositionSec, local.DurationSec));
+                    autoplay: false, contextUri: r.ContextUri, startAt: ResumeStart(r.PositionSec, local.DurationSec));
                 return;
             }
         }
@@ -749,14 +749,14 @@ public sealed class MainViewModel : ObservableObject
         Player.RestoreSpotify(track, r.ContextUri, r.ContextName, ResumeStart(r.PositionSec, r.DurationSec));
     }
 
-    /// <summary>The list a local track was played from, found again by name; its album when that list is gone.</summary>
-    List<Track> LocalContext(string name, Track track)
+    /// <summary>The list a local track was played from, found again by its key or its name; its album when that list is gone.</summary>
+    List<Track> LocalContext(string name, string? key, Track track)
     {
         List<Track>? list = null;
-        if (Loc.MatchesAnyLanguage("library.all_tracks", name)) list = Library.Tracks.ToList();
-        else if (Loc.MatchesAnyLanguage("library.liked_songs", name)) list = LikedSongs([]).Tracks;
-        else if (Playlists.FirstOrDefault(p => p.Name == name) is { } playlist)
-            list = playlist.Paths.Select(Library.Get).OfType<Track>().ToList();
+        var playlist = Playlists.FirstOrDefault(p => p.Key == key);
+        if (playlist == null && Loc.MatchesAnyLanguage("library.all_tracks", name)) list = Library.Tracks.ToList();
+        else if (playlist == null && Loc.MatchesAnyLanguage("library.liked_songs", name)) list = LikedSongs([]).Tracks;
+        else if ((playlist ?? Playlists.FirstOrDefault(p => p.Name == name)) is { } found) list = PlaylistTracks(found).Tracks;
         return list != null && list.Contains(track) ? list : track.AlbumRef?.Tracks ?? [track];
     }
 
@@ -1323,7 +1323,7 @@ public sealed class MainViewModel : ObservableObject
     {
         if (tracks.Count == 0)
         {
-            if (contextUri != null) Player.PlaySpotifyContext(contextUri, context);
+            if (PlayerService.IsSpotifyUri(contextUri)) Player.PlaySpotifyContext(contextUri!, context);
             return;
         }
         if (shuffle) Player.Shuffle = true;

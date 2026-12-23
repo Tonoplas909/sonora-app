@@ -134,6 +134,9 @@ public sealed class Playlist : ObservableObject
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>What tells this playlist from another of the same name: what the player remembers as playing from it, and its pin.</summary>
+    [JsonIgnore] public string Key => "playlist:" + Id;
+
     string _name = "";
     public string Name { get => _name; set => Set(ref _name, value); }
 

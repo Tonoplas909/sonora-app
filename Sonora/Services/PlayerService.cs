@@ -57,8 +57,10 @@ public sealed class PlayerService : ObservableObject, IDisposable
     bool _mixed;
     int _endedToken = -1; // the load whose end has already been acted on, so one end advances once
 
-    /// <summary>The Spotify URI of what is playing from (album, playlist, artist), or null for a list of tracks.</summary>
+    /// <summary>The Spotify URI of what is playing from (album, playlist, artist), the key of a local playlist, or null for a list of tracks.</summary>
     public string? ContextUri => _spotifyContextUri;
+
+    public static bool IsSpotifyUri(string? uri) => uri?.StartsWith("spotify:", StringComparison.Ordinal) == true;
 
     void SetContextUri(string? uri)
     {
@@ -485,7 +487,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
         }
 
         LeaveSpotifyMode();
-        SetContextUri(null);
+        SetContextUri(IsSpotifyUri(contextUri) ? null : contextUri); // no Spotify source is playing, whatever page this came from
         _context = tracks.Where(t => !t.IsSpotify).ToList();
         ContextName = name;
         BuildOrder(Math.Max(0, _context.IndexOf(tracks[start])));

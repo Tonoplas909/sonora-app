@@ -320,8 +320,11 @@ public sealed class TracksPage : PageViewModel
     public bool IsSorted => _sort.Key != "default";
     public string SortDirectionGlyph => _sortDescending ? "" : "";
 
-    /// <summary>Null once the list is filtered or re-sorted: playback then follows what is shown.</summary>
-    public string? PlaybackContextUri => IsFiltered || IsSorted ? null : ContextUri;
+    /// <summary>
+    /// What playback is started from. For Spotify, null once the list is filtered or re-sorted: playback then follows what
+    /// is shown. A local playlist always plays what is shown, so its key only says which playlist that is.
+    /// </summary>
+    public string? PlaybackContextUri => Playlist?.Key ?? (IsFiltered || IsSorted ? null : ContextUri);
 
     void Apply()
     {
