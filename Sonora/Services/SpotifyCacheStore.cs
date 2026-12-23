@@ -33,6 +33,9 @@ public sealed class CachedTrack
     public string? AlbumUri { get; set; }
     public string? Art { get; set; }
     public double Seconds { get; set; }
+
+    /// <summary>When it was liked (UTC ticks), 0 when unknown.</summary>
+    public long Added { get; set; }
 }
 
 /// <summary>Everything Sonora draws from the Spotify library, as last seen.</summary>

@@ -257,7 +257,7 @@ public sealed class TracksPage : PageViewModel
     public bool IsFiltered => _filter.Trim().Length > 0;
 
     /// <summary>"Date d'ajout" only makes sense in a playlist, where entries are added over time.</summary>
-    public List<SortOption> SortOptions => IsPlaylist || SpotifyPlaylist != null ? [.. Sorts, AddedSort] : Sorts;
+    public List<SortOption> SortOptions => IsPlaylist || IsSpecial || SpotifyPlaylist != null ? [.. Sorts, AddedSort] : Sorts;
 
     bool _remembersSort;
 

@@ -599,6 +599,7 @@ public sealed class MainViewModel : ObservableObject
         }
         foreach (var f in State.Folders) Folders.Add(f);
         foreach (var p in State.Liked) _liked.Add(p);
+        LikedDates.Backfill(State.Liked, State.LikedAt, f => File.Exists(f) ? File.GetCreationTimeUtc(f).Ticks : 0);
         foreach (var p in State.Playlists) Playlists.Add(p);
         Player.Volume = State.Volume;
         Player.Shuffle = State.Shuffle;
@@ -1079,14 +1080,23 @@ public sealed class MainViewModel : ObservableObject
     public void OpenLiked()
     {
         if (Spotify.IsConnected)
-            Navigate(new TracksPage(this, "Playlist", Loc.T("library.liked_songs"), Liked, "", "", () => State.Liked.Select(Library.Get).OfType<Track>().Concat(Spotify.LikedTracks)) // files liked in Sonora first: Spotify keeps none among its own
+            Navigate(new TracksPage(this, "Playlist", Loc.T("library.liked_songs"), Liked, "", "", () => Task.FromResult(LikedSongs(Spotify.LikedTracks)))
             { IsSpecial = true, ContextUri = Spotify.LikedContextUri });
         else
             OpenLocalLiked();
     }
 
     public void OpenLocalLiked() => Navigate(new TracksPage(this, "Playlist", Loc.T("library.liked_songs"),
-        LocalLiked, "", "", () => State.Liked.Select(Library.Get).OfType<Track>()) { IsSpecial = true });
+        LocalLiked, "", "", () => Task.FromResult(LikedSongs([]))) { IsSpecial = true });
+
+    /// <summary>The files liked in Sonora (Spotify keeps none among its own) and the given Spotify songs, the last one liked first.</summary>
+    PlaylistContent LikedSongs(IEnumerable<Track> spotify)
+    {
+        var songs = State.Liked.Select(Library.Get).OfType<Track>().Select(t => (Track: t, At: State.LikedAt.GetValueOrDefault(t.Path)))
+            .Concat(spotify.Select(t => (Track: t, At: Spotify.LikedAt(t))))
+            .OrderByDescending(s => s.At).ToList(); // stable: songs with the same date, or none, keep their order
+        return new PlaylistContent(songs.Select(s => s.Track).ToList(), songs.Select(s => s.At).ToList());
+    }
 
     public void OpenAllTracks() => Navigate(new TracksPage(this, "Bibliothèque", Loc.T("library.all_tracks"), AllTracks, "", "",
         () => Library.Tracks));
@@ -1720,12 +1730,14 @@ public sealed class MainViewModel : ObservableObject
         if (_liked.Remove(t.Path))
         {
             State.Liked.Remove(t.Path);
+            State.LikedAt.Remove(t.Path);
             t.IsLiked = false;
         }
         else
         {
             _liked.Add(t.Path);
             State.Liked.Insert(0, t.Path);
+            State.LikedAt[t.Path] = DateTime.UtcNow.Ticks;
             t.IsLiked = true;
         }
         RefreshLibraryEntries();

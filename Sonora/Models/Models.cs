@@ -197,6 +197,8 @@ public sealed class AppState
 {
     public List<string> Folders { get; set; } = [];
     public List<string> Liked { get; set; } = [];
+    /// <summary>When each file of <see cref="Liked"/> was liked (UTC ticks), to place it among the liked Spotify songs.</summary>
+    public Dictionary<string, long> LikedAt { get; set; } = [];
     public List<Playlist> Playlists { get; set; } = [];
     public List<string> RecentAlbums { get; set; } = [];
     /// <summary>Files the user pointed to for local-file entries of Spotify playlists: spotify:local:… → path.</summary>

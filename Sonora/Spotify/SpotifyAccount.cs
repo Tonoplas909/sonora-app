@@ -105,6 +105,9 @@ public sealed class SpotifyAccount : ObservableObject, IDisposable
     public List<Artist> Artists { get; private set; } = [];
     public List<Album> RecentAlbums { get; private set; } = [];
     public List<Track> LikedTracks { get; private set; } = [];
+    readonly Dictionary<string, long> _likedAt = [];
+    /// <summary>When a song of <see cref="LikedTracks"/> was liked (UTC ticks), 0 when unknown.</summary>
+    public long LikedAt(Track t) => _likedAt.GetValueOrDefault(t.Uri ?? "");
     /// <summary>Saved podcast shows (modelled as albums of episodes).</summary>
     public List<Album> Shows { get; private set; } = [];
     /// <summary>The user's most played artists over the last weeks (home shelf).</summary>
@@ -198,6 +201,7 @@ public sealed class SpotifyAccount : ObservableObject, IDisposable
         Playlists = []; SavedAlbums = []; Artists = []; RecentAlbums = []; LikedTracks = [];
         Shows = []; TopArtists = []; NewReleases = [];
         Catalog.Liked.Clear();
+        _likedAt.Clear();
         IsFromCache = false;
         Services.SpotifyCacheStore.Clear(); // signing out must not leave the account's library on disk
         Services.RemoteArtCache.Clear();
@@ -223,11 +227,13 @@ public sealed class SpotifyAccount : ObservableObject, IDisposable
         if (await Safe(liked) is { } likedItems)
         {
             Catalog.Liked.Clear();
+            _likedAt.Clear();
             var likedTracks = new List<Track>();
             foreach (var it in likedItems)
                 if (it.TryGetProperty("track", out var t) && Str(t, "uri") is { } uri)
                 {
                     Catalog.Liked.Add(uri);
+                    _likedAt[uri] = SpotifyCatalog.AddedTicks(it);
                     if (Catalog.MapTrack(t) is { } track) { track.IsLiked = true; likedTracks.Add(track); }
                 }
             LikedTracks = likedTracks;
@@ -310,7 +316,7 @@ public sealed class SpotifyAccount : ObservableObject, IDisposable
         Liked = LikedTracks.Select(t => new Services.CachedTrack
         {
             Uri = t.Uri ?? "", Title = t.Title, Artist = t.Artist, ArtistUri = t.ArtistUri,
-            Album = t.Album, AlbumUri = t.AlbumRef?.Uri, Art = t.AlbumRef?.ArtPath, Seconds = t.DurationSec,
+            Album = t.Album, AlbumUri = t.AlbumRef?.Uri, Art = t.AlbumRef?.ArtPath, Seconds = t.DurationSec, Added = LikedAt(t),
         }).ToList(),
     };
 
@@ -346,9 +352,11 @@ public sealed class SpotifyAccount : ObservableObject, IDisposable
         TopArtists = cache.TopArtists.Select(RestoreArtist).ToList();
 
         Catalog.Liked.Clear();
+        _likedAt.Clear();
         LikedTracks = cache.Liked.Where(t => t.Uri.Length > 0).Select(t =>
         {
             Catalog.Liked.Add(t.Uri);
+            _likedAt[t.Uri] = t.Added;
             Album? album = t.AlbumUri is { Length: > 0 } albumUri
                 ? RestoreAlbum(new Services.CachedItem { Uri = albumUri, Name = t.Album, Secondary = t.Artist, Art = t.Art })
                 : null;
@@ -577,11 +585,13 @@ public sealed class SpotifyAccount : ObservableObject, IDisposable
         if (liked)
         {
             Catalog.Liked.Add(t.Uri!);
+            _likedAt[t.Uri!] = DateTime.UtcNow.Ticks;
             if (!LikedTracks.Contains(t)) LikedTracks = [t, .. LikedTracks];
         }
         else
         {
             Catalog.Liked.Remove(t.Uri!);
+            _likedAt.Remove(t.Uri!);
             LikedTracks = LikedTracks.Where(x => x != t).ToList();
         }
         LibraryChanged?.Invoke();
