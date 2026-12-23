@@ -4,7 +4,7 @@ No tag to push by hand: the [Release workflow](../.github/workflows/release.yml)
 
 | What you do | What is published |
 |---|---|
-| Merge a pull request into `main` | A **beta**, automatically: `1.4.1-beta.1`, `1.4.1-beta.2`… (the next patch after the latest stable release). Changes that only touch documentation, `docs/`, `.github/` or `tools/` do not trigger one. |
+| Merge a pull request into `main` | A **beta**, automatically: `1.4.1-beta.1`, `1.4.1-beta.2`… (the next patch after the latest stable release). Changes that only touch documentation, `docs/`, `.github/`, `tools/` or `website/` do not trigger one. |
 | GitHub › **Actions › Release › Run workflow** (branch `main`), pick `patch`, `minor` or `major`, channel `stable` | A **stable** release: the latest stable version plus that step (v1.4.0 + `minor` = v1.5.0). It lists everything since the previous stable release, betas included. |
 | The same button with channel `beta`, or a typed version such as `2.0.0-beta.1` | A beta with the number you want. A typed version replaces the step and the channel. |
 | Push a tag (`git tag v1.0.0 && git push origin v1.0.0`) | That exact version, as before. |
