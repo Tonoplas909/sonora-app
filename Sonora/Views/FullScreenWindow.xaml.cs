@@ -133,10 +133,10 @@ public partial class FullScreenWindow : Window
                 vm.TogglePlayCommand.Execute(null);
                 break;
             case Key.Right:
-                vm.Player.Next();
+                if (!e.IsRepeat) vm.Player.Next();
                 break;
             case Key.Left:
-                vm.Player.Previous();
+                if (!e.IsRepeat) vm.Player.Previous();
                 break;
             case Key.Up:
                 vm.Player.Volume += 5;

@@ -986,7 +986,10 @@ public sealed class PlayerService : ObservableObject, IDisposable
         FinishCurrent();
 
         // Reset position before the duration so the slider never coerces a stale position onto the new track.
-        _position = startAt;
+        // The Spotify clock restarts too: left on the previous track, it read past the end of any shorter one, and
+        // Tick's safety net then skipped track after track until Spotify reported the new one (issue #54).
+        _position = _posBase = startAt;
+        _posAtUtc = DateTime.UtcNow;
         NotifyPosition();
         Current = t;
         DurationSec = t.DurationSec;

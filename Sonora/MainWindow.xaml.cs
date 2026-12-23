@@ -380,13 +380,13 @@ public partial class MainWindow : Window
         else if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Right) _vm.NavigateForward();
         else if (key == Key.MediaPlayPause) _vm.TogglePlayCommand.Execute(null);
         else if (key == Key.Escape && inText) Keyboard.ClearFocus();
-        else if (RunShortcut(key, inText)) { /* handled by the map */ }
+        else if (RunShortcut(key, inText, e.IsRepeat)) { /* handled by the map */ }
         else return;
         e.Handled = true;
     }
 
     /// <summary>Runs whatever the user has bound this key to, if anything. Returns true when it did.</summary>
-    bool RunShortcut(Key key, bool inText)
+    bool RunShortcut(Key key, bool inText, bool repeated)
     {
         var gesture = Shortcuts.Build(
             Keyboard.Modifiers.HasFlag(ModifierKeys.Control),
@@ -401,8 +401,8 @@ public partial class MainWindow : Window
         switch (_vm.State.Features.Shortcuts.ActionFor(gesture))
         {
             case "playPause": _vm.TogglePlayCommand.Execute(null); return true;
-            case "next": p.Next(); return true;
-            case "previous": p.Previous(); return true;
+            case "next": if (!repeated) p.Next(); return true; // a key held a moment too long is one skip, not several
+            case "previous": if (!repeated) p.Previous(); return true;
             case "volumeUp": p.Volume += 10; return true;
             case "volumeDown": p.Volume -= 10; return true;
             case "shuffle": _vm.ToggleShuffleCommand.Execute(null); return true;

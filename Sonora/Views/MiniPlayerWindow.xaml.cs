@@ -88,8 +88,8 @@ public partial class MiniPlayerWindow : Window
         {
             case Key.Escape: Close(); break;
             case Key.Space: vm.TogglePlayCommand.Execute(null); break;
-            case Key.Right: vm.Player.Next(); break;
-            case Key.Left: vm.Player.Previous(); break;
+            case Key.Right: if (!e.IsRepeat) vm.Player.Next(); break;
+            case Key.Left: if (!e.IsRepeat) vm.Player.Previous(); break;
             default: return;
         }
         e.Handled = true;
