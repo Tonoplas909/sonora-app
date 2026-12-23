@@ -505,6 +505,7 @@
     "tops.empty": "Spotify hat für diesen Zeitraum noch nicht genug Hördaten.",
     "stats.empty": "In diesem Zeitraum noch nichts. Sonora zählt einen Titel, wenn er wirklich gehört wurde.",
     "stats.log_disabled": "Der lokale Hörverlauf ist in den Einstellungen deaktiviert.",
+    "stats.clear_confirm": "Alles löschen, was Sonora über dein Hören aufgezeichnet hat? Das lässt sich nicht rückgängig machen.",
     "library.subtitle_local": "{0} • lokal",
     "sort.added": "Hinzugefügt am",
     "menu.delete_playlist_confirm": "„{0}“ aus deiner Bibliothek entfernen?",

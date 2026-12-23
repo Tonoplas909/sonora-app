@@ -505,6 +505,7 @@
     "tops.empty": "Spotify non ha ancora abbastanza dati di ascolto per questo periodo.",
     "stats.empty": "Ancora niente in questo periodo. Sonora conta un brano quando è stato ascoltato davvero.",
     "stats.log_disabled": "La cronologia di ascolto locale è disattivata nelle impostazioni.",
+    "stats.clear_confirm": "Eliminare tutto ciò che Sonora ha registrato dei tuoi ascolti? Non si può annullare.",
     "library.subtitle_local": "{0} • locale",
     "sort.added": "Data di aggiunta",
     "menu.delete_playlist_confirm": "Eliminare «{0}» dalla tua libreria?",

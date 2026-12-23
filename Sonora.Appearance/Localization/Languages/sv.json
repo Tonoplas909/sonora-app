@@ -505,6 +505,7 @@
     "tops.empty": "Spotify har ännu inte tillräckligt med lyssningsdata för den här perioden.",
     "stats.empty": "Ännu inget under den här perioden. Sonora räknar en låt när den verkligen har lyssnats på.",
     "stats.log_disabled": "Den lokala lyssningshistoriken är avstängd i inställningarna.",
+    "stats.clear_confirm": "Ta bort allt som Sonora har registrerat av ditt lyssnande? Det går inte att ångra.",
     "library.subtitle_local": "{0} • lokalt",
     "sort.added": "Datum då den lades till",
     "menu.delete_playlist_confirm": "Ta bort ”{0}” från ditt bibliotek?",

@@ -505,6 +505,7 @@
     "tops.empty": "Spotify todavía no tiene suficientes datos de escucha para este periodo.",
     "stats.empty": "Todavía nada en este periodo. Sonora registra una canción cuando se ha escuchado de verdad.",
     "stats.log_disabled": "El historial de escucha local está desactivado en los ajustes.",
+    "stats.clear_confirm": "¿Eliminar todo lo que Sonora ha registrado de tus escuchas? No se puede deshacer.",
     "library.subtitle_local": "{0} • local",
     "sort.added": "Fecha de adición",
     "menu.delete_playlist_confirm": "¿Eliminar «{0}» de tu biblioteca?",

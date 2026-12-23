@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -820,6 +821,9 @@ public sealed class StatsPage : PageViewModel
 
     async Task ClearAsync()
     {
+        var answer = MessageBox.Show(Application.Current.MainWindow, Loc.T("stats.clear_confirm"), Loc.T("pages.clear_the_local_history"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
         await Main.Listening.ClearAsync();
         Apply();
     }

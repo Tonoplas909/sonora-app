@@ -505,6 +505,7 @@
     "tops.empty": "Spotifylla ei ole vielä tarpeeksi kuuntelutietoja tältä ajanjaksolta.",
     "stats.empty": "Tältä ajanjaksolta ei ole vielä mitään. Sonora laskee kappaleen, kun se on todella kuunneltu.",
     "stats.log_disabled": "Paikallinen kuunteluhistoria on poistettu käytöstä asetuksissa.",
+    "stats.clear_confirm": "Poistetaanko kaikki, mitä Sonora on tallentanut kuuntelustasi? Tätä ei voi kumota.",
     "library.subtitle_local": "{0} • paikallinen",
     "sort.added": "Lisäyspäivä",
     "menu.delete_playlist_confirm": "Poistetaanko ”{0}” kirjastostasi?",

@@ -505,6 +505,7 @@
     "tops.empty": "Spotify does not have enough listening data for this period yet.",
     "stats.empty": "Nothing yet for this period. Sonora records a track once it has really been listened to.",
     "stats.log_disabled": "The local listening history is turned off in the settings.",
+    "stats.clear_confirm": "Delete everything Sonora has recorded of your listening? This cannot be undone.",
     "library.subtitle_local": "{0} • local",
     "sort.added": "Date added",
     "menu.delete_playlist_confirm": "Delete “{0}” from your library?",

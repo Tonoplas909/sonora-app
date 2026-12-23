@@ -505,6 +505,7 @@
     "tops.empty": "O Spotify ainda não tem dados de audição suficientes para este período.",
     "stats.empty": "Ainda nada neste período. O Sonora conta uma música quando foi realmente ouvida.",
     "stats.log_disabled": "O histórico de audição local está desativado nas definições.",
+    "stats.clear_confirm": "Eliminar tudo o que o Sonora registou das tuas audições? Não é possível anular.",
     "library.subtitle_local": "{0} • local",
     "sort.added": "Data de adição",
     "menu.delete_playlist_confirm": "Eliminar «{0}» da tua biblioteca?",

@@ -505,6 +505,7 @@
     "tops.empty": "Spotify har ikke nok lyttedata ennå for denne perioden.",
     "stats.empty": "Ingenting ennå i denne perioden. Sonora teller en sang når den faktisk er hørt.",
     "stats.log_disabled": "Den lokale lyttehistorikken er slått av i innstillingene.",
+    "stats.clear_confirm": "Slette alt Sonora har registrert av lyttingen din? Dette kan ikke angres.",
     "library.subtitle_local": "{0} • lokalt",
     "sort.added": "Dato for tilføyelse",
     "menu.delete_playlist_confirm": "Slette «{0}» fra biblioteket ditt?",

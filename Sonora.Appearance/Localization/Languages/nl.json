@@ -505,6 +505,7 @@
     "tops.empty": "Spotify heeft nog niet genoeg luistergegevens voor deze periode.",
     "stats.empty": "Nog niets in deze periode. Sonora telt een nummer wanneer het echt beluisterd is.",
     "stats.log_disabled": "De lokale luistergeschiedenis is uitgeschakeld in de instellingen.",
+    "stats.clear_confirm": "Alles verwijderen wat Sonora van je luistergedrag heeft bijgehouden? Dit kan niet ongedaan worden gemaakt.",
     "library.subtitle_local": "{0} • lokaal",
     "sort.added": "Datum van toevoeging",
     "menu.delete_playlist_confirm": "‘{0}’ uit je bibliotheek verwijderen?",
