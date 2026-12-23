@@ -330,6 +330,7 @@
     "scrobble.send_refused": "O ListenBrainz recusou o envio ({0}).",
     "scrobble.send_failed": "Falha no envio para o ListenBrainz: {0}",
     "player.connect_spotify": "Liga a tua conta Spotify nas definições.",
+    "player.cannot_play": "Não foi possível reproduzir «{0}». O ficheiro está em falta ou danificado.",
     "spotify.not_connected": "Sem ligação",
     "spotify.connecting_in_browser": "A iniciar sessão no teu navegador…",
     "spotify.connected_as": "Sessão iniciada como {0}",

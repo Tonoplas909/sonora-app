@@ -330,6 +330,7 @@
     "scrobble.send_refused": "ListenBrainz heeft het verzenden geweigerd ({0}).",
     "scrobble.send_failed": "Verzenden naar ListenBrainz mislukt: {0}",
     "player.connect_spotify": "Koppel je Spotify-account in de instellingen.",
+    "player.cannot_play": "‘{0}’ kan niet worden afgespeeld. Het bestand ontbreekt of is beschadigd.",
     "spotify.not_connected": "Niet verbonden",
     "spotify.connecting_in_browser": "Bezig met inloggen in je browser…",
     "spotify.connected_as": "Ingelogd als {0}",

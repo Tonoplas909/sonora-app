@@ -988,10 +988,12 @@ public sealed class PlayerService : ObservableObject, IDisposable
     void OnFailed(string message)
     {
         if (_spotifyMode) return;
-        System.Diagnostics.Debug.WriteLine("Playback failed: " + message);
+        ErrorLog.Write("Playback failed", $"{_current?.Path}: {message}");
+        _mp.Source = null; // or the track before it would play on under this one's name
         // Only shown, not played (restored after a restart, for instance): moving on would start the music unasked.
         if (!_wantPlay) { _loadFailed = true; _failures = 0; return; }
-        if (++_failures < 5) Advance(auto: true);
+        Error?.Invoke(Loc.T("player.cannot_play", _current?.Title ?? ""));
+        if (++_failures < 5) Advance(auto: false); // as if skipped: "repeat one" must not start it again
         else { _failures = 0; _wantPlay = false; _loadFailed = true; IsPlaying = false; }
     }
 

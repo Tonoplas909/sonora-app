@@ -330,6 +330,7 @@
     "scrobble.send_refused": "Sending to ListenBrainz was refused ({0}).",
     "scrobble.send_failed": "Could not send to ListenBrainz: {0}",
     "player.connect_spotify": "Connect your Spotify account in the settings.",
+    "player.cannot_play": "“{0}” could not be played. Its file is missing or damaged.",
     "spotify.not_connected": "Not connected",
     "spotify.connecting_in_browser": "Signing in in your browser…",
     "spotify.connected_as": "Signed in as {0}",

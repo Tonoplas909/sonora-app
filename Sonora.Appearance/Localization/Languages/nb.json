@@ -330,6 +330,7 @@
     "scrobble.send_refused": "ListenBrainz avviste sendingen ({0}).",
     "scrobble.send_failed": "Kunne ikke sende til ListenBrainz: {0}",
     "player.connect_spotify": "Koble til Spotify-kontoen din i innstillingene.",
+    "player.cannot_play": "Kunne ikke spille av «{0}». Filen mangler eller er skadet.",
     "spotify.not_connected": "Ikke tilkoblet",
     "spotify.connecting_in_browser": "Logger inn i nettleseren din …",
     "spotify.connected_as": "Logget inn som {0}",

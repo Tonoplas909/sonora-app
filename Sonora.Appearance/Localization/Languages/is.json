@@ -330,6 +330,7 @@
     "scrobble.send_refused": "ListenBrainz hafnaði sendingunni ({0}).",
     "scrobble.send_failed": "Sending til ListenBrainz mistókst: {0}",
     "player.connect_spotify": "Tengdu Spotify-reikninginn þinn í stillingunum.",
+    "player.cannot_play": "Ekki tókst að spila „{0}“. Skrána vantar eða hún er skemmd.",
     "spotify.not_connected": "Ekki tengt",
     "spotify.connecting_in_browser": "Skrái inn í vafranum þínum…",
     "spotify.connected_as": "Innskráð(ur) sem {0}",
