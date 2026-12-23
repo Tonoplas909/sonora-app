@@ -121,9 +121,7 @@ public sealed class HomeSectionTemplateSelector : DataTemplateSelector
 /// <summary>A card per playlist, whether it lives on Spotify or in the local library (a hand-made shelf holds both).</summary>
 public sealed class PlaylistCardSelector : DataTemplateSelector
 {
-    public DataTemplate? Spotify { get; set; }
-    public DataTemplate? Local { get; set; }
-
+    // Looked up by name, not held: a theme can bring its own cards.
     public override DataTemplate? SelectTemplate(object item, DependencyObject container) =>
-        item is Sonora.Models.Playlist ? Local : Spotify;
+        (container as FrameworkElement)?.TryFindResource(item is Sonora.Models.Playlist ? "LocalPlaylistCard" : "PlaylistCard") as DataTemplate;
 }

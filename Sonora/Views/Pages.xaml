@@ -62,7 +62,7 @@
             </Border>
         </StackPanel>
     </DataTemplate>
-    <v:PlaylistCardSelector x:Key="PlaylistCardSelector" Spotify="{StaticResource PlaylistCard}" Local="{StaticResource LocalPlaylistCard}" />
+    <v:PlaylistCardSelector x:Key="PlaylistCardSelector" />
     <DataTemplate x:Key="MixedShelf" DataType="{x:Type v:HomeSectionView}">
         <StackPanel Opacity="{Binding ShelfOpacity}">
             <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ShelfHeader}" />
@@ -758,7 +758,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="24,8,24,32">
                 <ContentControl Content="{loc:T common.playlists}" Style="{DynamicResource PageTitleBox}" />
-                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{DynamicResource PlaylistCard}" ItemsPanel="{DynamicResource WrapPanelTemplate}" Margin="-12,0,0,0" />
+                <ItemsControl ItemsSource="{Binding Items}" ItemTemplateSelector="{StaticResource PlaylistCardSelector}" ItemsPanel="{DynamicResource WrapPanelTemplate}" Margin="-12,0,0,0" />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

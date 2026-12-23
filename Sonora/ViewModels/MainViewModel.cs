@@ -1047,6 +1047,7 @@ public sealed class MainViewModel : ObservableObject
             case HomePage: CurrentPage = new HomePage(this); break;
             case AlbumsPage: CurrentPage = new AlbumsPage(this); break;
             case ArtistsPage: CurrentPage = new ArtistsPage(this); break;
+            case PlaylistsPage: CurrentPage = new PlaylistsPage(this); break;
             case TracksPage { ContextUri: null } tp: _ = tp.Reload(); break;
             case SearchPage sp: sp.Run(); break;
             case DiscoverPage: CurrentPage = new DiscoverPage(this); break;
@@ -2029,6 +2030,7 @@ public sealed class MainViewModel : ObservableObject
     {
         Playlists.Remove(p);
         if (CurrentPage is TracksPage tp && tp.Playlist == p) CurrentPage = new HomePage(this);
+        else if (CurrentPage is PlaylistsPage) RefreshCurrentPage();
         _back.RemoveAll(x => x is TracksPage t && t.Playlist == p);
         _forward.RemoveAll(x => x is TracksPage t && t.Playlist == p);
         RefreshLibraryEntries();

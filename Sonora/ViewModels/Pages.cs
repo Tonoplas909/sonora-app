@@ -1082,7 +1082,8 @@ public sealed class ArtistsPage(MainViewModel main) : PageViewModel(main)
 public sealed class PlaylistsPage(MainViewModel main) : PageViewModel(main)
 {
     public override string Title => Loc.T("common.playlists");
-    public List<SpotifyPlaylist> Items { get; } = main.Spotify.Playlists;
+    /// <summary>The Spotify playlists, then the local ones; read again each time the page is shown.</summary>
+    public List<object> Items => [.. Main.Spotify.Playlists, .. Main.Playlists];
 }
 
 public sealed class AppearancePage(MainViewModel main) : PageViewModel(main)
