@@ -379,7 +379,13 @@ public partial class MainWindow : Window
         if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Left) _vm.NavigateBack();
         else if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Right) _vm.NavigateForward();
         else if (key == Key.MediaPlayPause) _vm.TogglePlayCommand.Execute(null);
-        else if (key == Key.Escape && inText) Keyboard.ClearFocus();
+        else if (key == Key.Escape && inText)
+        {
+            // To the window, not to nothing: with no focus at all it gets no more keys, so no shortcut works. The window
+            // hands the focus back to the element it remembers, so it has to forget the text box first.
+            FocusManager.SetFocusedElement(this, null);
+            Focus();
+        }
         else if (RunShortcut(key, inText, e.IsRepeat)) { /* handled by the map */ }
         else return;
         e.Handled = true;
