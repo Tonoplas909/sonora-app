@@ -175,28 +175,29 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- Both rows give up their least important buttons as the panel narrows, rather than being cut at the edges. -->
         <DataTemplate x:Key="TransportRow">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Button Style="{StaticResource ShuffleButton}" />
-                <Button Style="{DynamicResource IconButton}" Content="&#xE892;" Margin="4,0,0,0" Command="{Binding PreviousCommand}" ToolTip="{loc:T common.previous}" />
-                <Button Style="{StaticResource PlayPauseButton}" Margin="10,0" />
-                <Button Style="{DynamicResource IconButton}" Content="&#xE893;" Margin="0,0,4,0" Command="{Binding NextCommand}" ToolTip="{loc:T common.next}" />
-                <Button Style="{StaticResource RepeatButton}" />
-            </StackPanel>
+            <v:PriorityRow Align="Center">
+                <Button v:Adaptive.Priority="3" Style="{StaticResource ShuffleButton}" />
+                <Button v:Adaptive.Priority="10" Style="{DynamicResource IconButton}" Content="&#xE892;" Margin="4,0,0,0" Command="{Binding PreviousCommand}" ToolTip="{loc:T common.previous}" />
+                <Button v:Adaptive.Priority="10" Style="{StaticResource PlayPauseButton}" Margin="10,0" />
+                <Button v:Adaptive.Priority="10" Style="{DynamicResource IconButton}" Content="&#xE893;" Margin="0,0,4,0" Command="{Binding NextCommand}" ToolTip="{loc:T common.next}" />
+                <Button v:Adaptive.Priority="3" Style="{StaticResource RepeatButton}" />
+            </v:PriorityRow>
         </DataTemplate>
 
         <DataTemplate x:Key="SecondaryRow">
-            <DockPanel>
-                <Button DockPanel.Dock="Left" Style="{DynamicResource IconButton}" Content="&#xE7F4;" ToolTip="{loc:T player.spotify_connect_devices}" Click="Devices_Click"
+            <v:PriorityRow Align="Center">
+                <Button v:Adaptive.Priority="3" Style="{DynamicResource IconButton}" Content="&#xE7F4;" ToolTip="{loc:T player.spotify_connect_devices}" Click="Devices_Click"
                         Visibility="{Binding Spotify.IsConnected, Converter={StaticResource BoolToVis}}" />
-                <Button DockPanel.Dock="Left" Style="{StaticResource MiniPlayerButton}" Click="MiniPlayer_Click" />
-                <Button DockPanel.Dock="Left" Style="{StaticResource FullScreenButton}" Click="FullScreen_Click" />
-                <Button DockPanel.Dock="Left" Style="{StaticResource SleepButton}" Click="Sleep_Click" />
-                <Button DockPanel.Dock="Left" Style="{StaticResource QueueButton}" />
-                <Button DockPanel.Dock="Left" Style="{StaticResource LyricsButton}" />
-                <Button DockPanel.Dock="Left" Style="{DynamicResource IconButton}" Content="{Binding Player.VolumeGlyph}" Command="{Binding ToggleMuteCommand}" ToolTip="{loc:T player.mute}" />
-                <Slider Style="{DynamicResource ThinSlider}" Minimum="0" Maximum="100" v:WheelStep.Step="5" Value="{Binding Player.Volume, Mode=TwoWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
-            </DockPanel>
+                <Button v:Adaptive.Priority="2" Style="{StaticResource MiniPlayerButton}" Click="MiniPlayer_Click" />
+                <Button v:Adaptive.Priority="2" Style="{StaticResource FullScreenButton}" Click="FullScreen_Click" />
+                <Button v:Adaptive.Priority="2" Style="{StaticResource SleepButton}" Click="Sleep_Click" />
+                <Button v:Adaptive.Priority="4" Style="{StaticResource QueueButton}" />
+                <Button v:Adaptive.Priority="4" Style="{StaticResource LyricsButton}" />
+                <Button v:Adaptive.Priority="6" Style="{DynamicResource IconButton}" Content="{Binding Player.VolumeGlyph}" Command="{Binding ToggleMuteCommand}" ToolTip="{loc:T player.mute}" />
+                <Slider v:Adaptive.Priority="1" v:Adaptive.Weight="1" MinWidth="36" Style="{DynamicResource ThinSlider}" Minimum="0" Maximum="100" v:WheelStep.Step="5" Value="{Binding Player.Volume, Mode=TwoWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
+            </v:PriorityRow>
         </DataTemplate>
 
         <DataTemplate x:Key="RemoteNote">
