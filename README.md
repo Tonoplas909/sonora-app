@@ -193,6 +193,10 @@ $env:SONORA_DATA_DIR = "$env:TEMP\sonora-demo\data"     # use a throwaway profil
 
 `tools\New-DemoProfile.ps1` builds a fictional library to try the app on, and `tools\Update-Screenshots.ps1` regenerates every image of this README from it.
 
+## Patch notes
+
+What changed in each version, back to the first one: [CHANGELOG.md](CHANGELOG.md).
+
 ## Contributing
 
 Bug reports, ideas, translations and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and [SECURITY.md](SECURITY.md) to report a vulnerability. This project follows a [Code of Conduct](CODE_OF_CONDUCT.md).

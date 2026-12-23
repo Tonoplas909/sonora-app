@@ -193,6 +193,10 @@ $env:SONORA_DATA_DIR = "$env:TEMP\sonora-demo\data"     # utilise un profil jeta
 
 `tools\New-DemoProfile.ps1` fabrique une bibliothèque fictive pour essayer l'application, et `tools\Update-Screenshots.ps1` régénère toutes les images de ce README à partir d'elle.
 
+## Notes de version
+
+Ce qui a changé à chaque version, depuis la première : [CHANGELOG.md](CHANGELOG.md) (en anglais).
+
 ## Contribuer
 
 Rapports de bugs, idées, traductions et pull requests sont les bienvenus. Lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md), et [SECURITY.md](SECURITY.md) pour signaler une vulnérabilité. Ce projet suit un [code de conduite](CODE_OF_CONDUCT.md).
