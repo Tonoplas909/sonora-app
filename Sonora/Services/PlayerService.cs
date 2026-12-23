@@ -336,10 +336,13 @@ public sealed class PlayerService : ObservableObject, IDisposable
         get => _volume;
         set
         {
+            var asked = value;
             value = Math.Clamp(value, 0, 100);
-            if (!Set(ref _volume, value)) return;
+            // Turning the volume up while muted brings the sound back, even at 100 % where there is nothing to turn up.
+            var unmute = _muted && value > 0 && (value != _volume || asked > value);
+            if (!Set(ref _volume, value) && !unmute) return;
             _mp.Volume = VolumeCurve.Gain(value);
-            if (value > 0 && _muted) { _muted = false; _mp.IsMuted = false; OnPropertyChanged(nameof(IsMuted)); }
+            if (unmute) { _muted = false; _mp.IsMuted = false; OnPropertyChanged(nameof(IsMuted)); }
             OnPropertyChanged(nameof(VolumeGlyph));
             PushSpotifyVolume();
         }
