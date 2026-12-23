@@ -359,6 +359,8 @@ public partial class MainWindow : Window
 
     // ---------------- keyboard & mouse ----------------
 
+    bool _focusFromKeyboard;
+
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (_vm.ShowLoginGate) return; // the sign-in screen blocks the player until connected
@@ -381,6 +383,12 @@ public partial class MainWindow : Window
             if (_vm.ApplyCapturedShortcut(captured)) e.Handled = true;
             return;
         }
+
+        if (key == Key.Tab) _focusFromKeyboard = true;
+        // Someone moving around with Tab presses the focused button or switch with Space or Enter, as in any window.
+        // After a click the button has the focus as well, but Space still means play/pause.
+        if (_focusFromKeyboard && key is (Key.Space or Key.Enter) && Keyboard.Modifiers == ModifierKeys.None
+            && Keyboard.FocusedElement is ButtonBase) return;
 
         // Navigation and the media keys are fixed; everything else goes through the user's keyboard map.
         if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Left) _vm.NavigateBack();
@@ -471,6 +479,7 @@ public partial class MainWindow : Window
 
     void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
+        _focusFromKeyboard = false;
         if (_vm.ShowLoginGate) return;
         if (e.ChangedButton == MouseButton.XButton1) { _vm.NavigateBack(); e.Handled = true; }
         else if (e.ChangedButton == MouseButton.XButton2) { _vm.NavigateForward(); e.Handled = true; }
