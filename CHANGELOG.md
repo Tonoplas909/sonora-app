@@ -2,7 +2,7 @@
 
 What changed in each version of Sonora, newest first. A stable version includes everything its betas brought, so the betas are not listed apart. Every version can be downloaded from the [releases page](https://github.com/Tonoplas909/sonora-app/releases).
 
-## Next version
+## [1.4.3] - 2026-12-23
 
 **Added**
 - These patch notes, in the app: *What's new* in *Settings › Updates*, and in the card that offers an update.
@@ -153,6 +153,7 @@ The first version of Sonora.
 - Top tracks and artists, history, new releases and listening statistics, with optional similar artists and ListenBrainz scrobbling.
 - Twelve languages.
 
+[1.4.3]: https://github.com/Tonoplas909/sonora-app/releases/tag/v1.4.3
 [1.4.1]: https://github.com/Tonoplas909/sonora-app/releases/tag/v1.4.1
 [1.4.0]: https://github.com/Tonoplas909/sonora-app/releases/tag/v1.4.0
 [1.3.2]: https://github.com/Tonoplas909/sonora-app/releases/tag/v1.3.2
