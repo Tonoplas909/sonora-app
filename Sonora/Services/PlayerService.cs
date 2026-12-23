@@ -37,6 +37,7 @@ public sealed class PlayerService : ObservableObject, IDisposable
     int _loadToken;
     int _failures;
     bool _wantPlay;
+    bool _loadFailed; // the current track could not be opened while paused: play has to try it again
     double _pendingSeek;
 
     /// <summary>A Spotify track shown again after a restart but not started: pressing play starts it from here.</summary>
@@ -562,6 +563,13 @@ public sealed class PlayerService : ObservableObject, IDisposable
             return;
         }
         if (_current == null) return;
+        if (_loadFailed)
+        {
+            var at = _position;
+            _position = 0; // it was only shown there, not listened to: the history must not count it
+            _ = LoadAsync(_current, true, at);
+            return;
+        }
         if (IsPlaying) { _wantPlay = false; _mp.Pause(); }
         else { _wantPlay = true; _mp.Play(); }
     }
@@ -974,14 +982,17 @@ public sealed class PlayerService : ObservableObject, IDisposable
     {
         if (_spotifyMode) return;
         System.Diagnostics.Debug.WriteLine("Playback failed: " + message);
+        // Only shown, not played (restored after a restart, for instance): moving on would start the music unasked.
+        if (!_wantPlay) { _loadFailed = true; _failures = 0; return; }
         if (++_failures < 5) Advance(auto: true);
-        else { _failures = 0; _wantPlay = false; IsPlaying = false; }
+        else { _failures = 0; _wantPlay = false; _loadFailed = true; IsPlaying = false; }
     }
 
     async Task LoadAsync(Track t, bool play, double startAt = 0)
     {
         int token = ++_loadToken;
         _wantPlay = play;
+        _loadFailed = false;
         _pendingSeek = startAt;
         FinishCurrent();
 
